@@ -257,7 +257,7 @@ export class SubsonicProvider implements MusicProvider {
 
   async home(): Promise<HomeData> {
     const client = SubsonicClient.fromSession();
-    const featured = await this.albumList2(client, 'newest', 5, 0);
+    const featured = await this.albumList2(client, 'random', 5, 0);
     const recommended = await this.albumList2(client, 'random', 10, 0);
     const ranking = await this.albumList2(client, 'frequent', 8, 0);
     const latest = await this.latestTracks(client);

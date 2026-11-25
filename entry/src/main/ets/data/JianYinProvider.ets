@@ -30,18 +30,22 @@ export class JianYinProvider implements MusicProvider {
   }
 
   async home(): Promise<HomeData> {
-    const featuredP = this.albumPage(1, 5, 'updated_at');
+    const featuredP = this.recommendedAlbums(5);
     const latestP = this.trackPage(1, 8);
-    const recommendedP = Api.getArray(
-      '/albums/recommendations', params([['limit', '10']]), false).then(
-      (arr: Object[]): Album[] => albumList(arr));
+    const recommendedP = this.recommendedAlbums(10);
     const rankingP = this.albumPage(1, 8, 'score');
     const featured = await featuredP;
     const latest = await latestP;
     const recommended = await recommendedP;
     const rankingPage = await rankingP;
     const ranking = rankingPage.items.filter((a: Album): boolean => a.score !== null);
-    return new HomeData(featured.items, recommended, latest.items, ranking);
+    return new HomeData(featured, recommended, latest.items, ranking);
+  }
+
+  private recommendedAlbums(limit: number): Promise<Album[]> {
+    return Api.getArray(
+      '/albums/recommendations', params([['limit', String(limit)]]), false).then(
+      (arr: Object[]): Album[] => albumList(arr));
   }
 
   async albumPage(page: number = 1, pageSize: number = 30, sort: string = 'updated_at',
