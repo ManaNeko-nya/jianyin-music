@@ -1,8 +1,8 @@
 ﻿import { media } from '@kit.MediaKit';
 import { common } from '@kit.AbilityKit';
 import { BusinessError } from '@kit.BasicServicesKit';
-import { Session } from '../data/Session';
 import { L10n } from '../data/L10n';
+import { MediaLinks } from '../data/MediaLinks';
 import { AppSettings, PlayMode } from '../data/AppSettings';
 import { Track } from '../data/Models';
 import { errText } from '../data/Json';
@@ -413,9 +413,13 @@ export class PlayerEngine {
       return;
     }
     try {
+      const audioUrl = await MediaLinks.audioUrl(track.id, track.audioUrl);
+      if (this.state.track !== track) {
+        return;
+      }
       await player.reset();
       await this.waitForState(player, 'idle', 5000);
-      player.url = Session.mediaUrl(track.audioUrl);
+      player.url = audioUrl;
       await this.waitForState(player, 'initialized', 8000);
       await player.prepare();
       await this.waitForState(player, 'prepared', 15000);
@@ -455,13 +459,25 @@ export class PlayerEngine {
     if (track === null) {
       return;
     }
-    this.system.setMetadata({
-      assetId: String(track.id),
-      title: track.title,
-      artist: track.artistLabel.length > 0 ? track.artistLabel : L10n.tr('未知艺人'),
-      album: track.albumTitle.length > 0 ? track.albumTitle : L10n.tr('简音'),
-      duration: this.state.durationMs,
-      mediaImage: track.coverUrl.length > 0 ? Session.mediaUrl(track.coverUrl) : undefined,
+    const assetId = String(track.id);
+    const title = track.title;
+    const artist = track.artistLabel.length > 0 ? track.artistLabel : L10n.tr('未知艺人');
+    const album = track.albumTitle.length > 0 ? track.albumTitle : L10n.tr('简音');
+    const duration = this.state.durationMs;
+    const coverPath = track.coverUrl;
+    if (coverPath.length === 0) {
+      this.system.setMetadata({ assetId, title, artist, album, duration, mediaImage: undefined });
+      return;
+    }
+    MediaLinks.imageUrl(coverPath).then((url: string): void => {
+      if (this.state.track !== null && this.state.track.id === track.id) {
+        this.system.setMetadata({ assetId, title, artist, album, duration, mediaImage: url });
+      }
+    }).catch((err: Object): void => {
+      console.error(`[media] 获取封面链接失败 ${coverPath}: ${err}`);
+      if (this.state.track !== null && this.state.track.id === track.id) {
+        this.system.setMetadata({ assetId, title, artist, album, duration, mediaImage: undefined });
+      }
     });
   }
 

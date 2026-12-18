@@ -1,6 +1,7 @@
-import { Session } from '../../data/Session';
 import { Album, HomeData, Track } from '../../data/Models';
+import { MediaLinks } from '../../data/MediaLinks';
 import { averageColor } from '../../data/ArtworkColor';
+import { SignedImage } from '../SignedImage';
 import { Player } from '../../playback/PlayerEngine';
 import { SongListPage } from '../SongList';
 import { Theme, Typo, withAlpha, lerpColor, luminance, WHITE, BLACK, TRANSPARENT, InkPalette, DarkInk, LightInk } from '../Theme';
@@ -174,14 +175,18 @@ struct FeaturedPage {
   }
 
   aboutToAppear(): void {
-    const url = this.album.coverUrl.length > 0 ? Session.mediaUrl(this.album.coverUrl) : null;
-    if (url === null) {
+    const path = this.album.coverUrl;
+    if (path.length === 0) {
       return;
     }
-    averageColor(url).then((rgb: string | null): void => {
-      if (rgb !== null) {
-        this.artColor = rgb;
-      }
+    MediaLinks.imageUrl(path).then((url: string): void => {
+      averageColor(url).then((rgb: string | null): void => {
+        if (rgb !== null) {
+          this.artColor = rgb;
+        }
+      });
+    }).catch((err: Object): void => {
+      console.error(`[media] 计算封面主色失败 ${path}: ${err}`);
     });
   }
 
@@ -196,11 +201,7 @@ struct FeaturedPage {
 
   build() {
     Stack({ alignContent: Alignment.BottomStart }) {
-      Image(Session.mediaUrl(this.album.coverUrl))
-        .objectFit(ImageFit.Cover)
-        .draggable(false)
-        .width('100%')
-        .height('100%')
+      SignedImage({ path: this.album.coverUrl })
       Column()
         .width('100%')
         .height('100%')

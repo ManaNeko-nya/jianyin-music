@@ -1,6 +1,7 @@
 import { http } from '@kit.NetworkKit';
 import { Session, User } from './Session';
 import { JObj, parseJson, jObj, jStr, Mutex, errText } from './Json';
+import { AppDns } from './AppDns';
 
 export class ApiException extends Error {
   readonly status: number;
@@ -113,7 +114,7 @@ export class ApiClient {
       await this.refreshAccessToken(tokenUsed);
       return this.request(method, path, params, body, auth, true);
     }
-    return this.parse(response);
+    return this.parse(response, auth);
   }
 
   private async refreshAccessToken(failedAccess: string): Promise<void> {
@@ -136,7 +137,7 @@ export class ApiClient {
     });
   }
 
-  private parse(response: RawResponse): Object | null {
+  private parse(response: RawResponse, auth: boolean): Object | null {
     if (response.text.trim().length === 0) {
       if (response.status >= 400) {
         throw new ApiException(response.status, `服务器响应异常（HTTP ${response.status}）`);
@@ -149,7 +150,10 @@ export class ApiClient {
     }
     const code = this.optInt(json, 'code', response.status);
     if (response.status >= 400 || code !== 0) {
-      if (response.status === 401) {
+      // 只有携带令牌的请求 401 才视为会话失效；游客接口 401 不能把已登录会话清掉。
+      // 已经没有任何凭证时不再 clear，避免 dataVersion 反复递增导致首页死循环。
+      if (response.status === 401 && auth &&
+        (Session.accessToken.length > 0 || Session.refreshToken.length > 0 || Session.guestMode)) {
         Session.clear();
       }
       throw new ApiException(response.status, jStr(json, 'message', '请求失败'));
@@ -188,6 +192,7 @@ export class ApiClient {
 
   private async execute(method: string, url: string, token: string,
     body: Record<string, Object> | null): Promise<RawResponse> {
+    await AppDns.ensure(Session.baseUrl);
     const client = http.createHttp();
     try {
       const header: Record<string, string> = {
@@ -228,6 +233,7 @@ export class ApiClient {
         readTimeout: 30000,
         usingCache: false,
       };
+      AppDns.applyTo(options);
       if (body !== null) {
         options.extraData = JSON.stringify(body);
       }
@@ -235,6 +241,7 @@ export class ApiClient {
       const text = typeof resp.result === 'string' ? resp.result as string : '';
       return new RawResponse(resp.responseCode, text);
     } catch (error) {
+      AppDns.onRequestFailed(error);
       throw new ApiException(0, `无法连接 ${hostOf(url)}：${errText(error, '网络错误')}`);
     } finally {
       client.destroy();

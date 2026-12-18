@@ -60,3 +60,4 @@ replay_pid*.log
 # Local AI documentation and test artifacts
 /ai_docs
 /vibe_images
+/.workbuddy

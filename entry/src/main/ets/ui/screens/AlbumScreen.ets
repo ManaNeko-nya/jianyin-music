@@ -1,4 +1,3 @@
-import { Session } from '../../data/Session';
 import { AlbumDetail, Track } from '../../data/Models';
 import { Player } from '../../playback/PlayerEngine';
 import { SongListPage } from '../SongList';
@@ -14,6 +13,7 @@ import {
 import { AppUI, Backs, TopBarState } from '../AppState';
 import { SecondaryTitleBar } from '../TopBar';
 import { L10n } from '../../data/L10n';
+import { SignedImage } from '../SignedImage';
 
 @ComponentV2
 export struct AlbumScreen {
@@ -167,11 +167,7 @@ export struct AlbumScreen {
   headerItems(detail: AlbumDetail) {
     Column({ space: 0 }) {
       Stack({ alignContent: Alignment.BottomStart }) {
-        Image(Session.mediaUrl(detail.album.coverUrl))
-          .objectFit(ImageFit.Cover)
-          .draggable(false)
-          .width('100%')
-          .height('100%')
+        SignedImage({ path: detail.album.coverUrl })
         Column()
           .width('100%')
           .height('100%')

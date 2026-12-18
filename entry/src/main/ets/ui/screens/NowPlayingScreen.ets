@@ -18,6 +18,7 @@ import { L10n } from '../../data/L10n';
 import { SongExtrasViewModel, CommentsUiState } from '../ScreenViewModels';
 import { TrackActionsController, TrackActionsHost } from './TrackActions';
 import { ArtistLinks } from '../ArtistLinks';
+import { SignedImage } from '../SignedImage';
 
 type PlayerSheetKind = 'queue' | 'comments' | 'more' | 'speed';
 
@@ -483,11 +484,7 @@ struct CoverPage {
   build() {
     Stack({ alignContent: Alignment.Bottom }) {
       Column({ space: 0 }) {
-        Image(Session.mediaUrl(this.track.coverUrl))
-          .objectFit(ImageFit.Cover)
-          .draggable(false)
-          .width('100%')
-          .height('100%')
+        SignedImage({ path: this.track.coverUrl })
       }
       .width('100%')
       .height('100%')
@@ -1270,11 +1267,7 @@ struct CommentRow {
     Row({ space: 0 }) {
       Stack({ alignContent: Alignment.Center }) {
         if (this.comment.avatarUrl.length > 0) {
-          Image(Session.mediaUrl(this.comment.avatarUrl))
-            .objectFit(ImageFit.Cover)
-            .draggable(false)
-            .width('100%')
-            .height('100%')
+          SignedImage({ path: this.comment.avatarUrl })
         } else {
           InkText({
             text: this.comment.author.trim().length > 0

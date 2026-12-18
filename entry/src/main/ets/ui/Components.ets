@@ -6,6 +6,7 @@ import { L10n } from '../data/L10n';
 import { Track, Album } from '../data/Models';
 import { Typo, TypoStyle, Theme, InkPalette, withAlpha, luminance, WHITE, BLACK, TRANSPARENT } from './Theme';
 import { InkGlyph, IconName } from './Icons';
+import { SignedImage } from './SignedImage';
 
 /** 列表加载状态，等价于安卓端 LoadState sealed interface。 */
 export abstract class LoadState<T> {
@@ -126,11 +127,7 @@ export struct Artwork {
     Stack() {
       InkGlyph({ name: 'musicNote', boxSize: 24, color: Theme.ink.inkMuted })
       if (this.url.length > 0) {
-        Image(Session.mediaUrl(this.url))
-          .objectFit(ImageFit.Cover)
-          .draggable(false)
-          .width('100%')
-          .height('100%')
+        SignedImage({ path: this.url })
       }
     }
     .width('100%')

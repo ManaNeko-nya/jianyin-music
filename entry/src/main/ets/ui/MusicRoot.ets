@@ -2,6 +2,7 @@ import { Session } from '../data/Session';
 import { Track } from '../data/Models';
 import { Player, PlayerState } from '../playback/PlayerEngine';
 import { averageColor } from '../data/ArtworkColor';
+import { MediaLinks } from '../data/MediaLinks';
 import { Theme, playerBaseColorFor } from './Theme';
 import { MiniPlayer, InkBottomDock, DockTab, AppTopBar } from './Components';
 import { PlayerOpen, PlayerOpenRequest, Backs, AppMetrics, BottomBar } from './AppState';
@@ -50,13 +51,18 @@ export struct MusicRoot {
   private refreshArtColor(): void {
     const track = Player.state.track;
     const fallback = Theme.ink.raised;
-    const url = track !== null && track.coverUrl.length > 0 ? Session.mediaUrl(track.coverUrl) : null;
-    if (url === null) {
+    const path = track !== null ? track.coverUrl : '';
+    if (path.length === 0) {
       this.applyThemeColor(fallback);
       return;
     }
-    averageColor(url).then((rgb: string | null) => {
-      this.applyThemeColor(rgb !== null ? rgb : fallback);
+    MediaLinks.imageUrl(path).then((url: string): void => {
+      averageColor(url).then((rgb: string | null): void => {
+        this.applyThemeColor(rgb !== null ? rgb : fallback);
+      });
+    }).catch((err: Object): void => {
+      console.error(`[media] 计算封面主色失败 ${path}: ${err}`);
+      this.applyThemeColor(fallback);
     });
   }
 

@@ -1,4 +1,3 @@
-import { Session } from '../../data/Session';
 import { Album, ArtistDetail, Track } from '../../data/Models';
 import { Player } from '../../playback/PlayerEngine';
 import { SongListPage } from '../SongList';
@@ -12,6 +11,7 @@ import { ArtistTracksViewModel, ArtistViewModel } from '../ScreenViewModels';
 import { TopBarState } from '../AppState';
 import { SecondaryTitleBar } from '../TopBar';
 import { L10n } from '../../data/L10n';
+import { SignedImage } from '../SignedImage';
 import { TrackActionsController, TrackActionsHost } from './TrackActions';
 
 /** 歌手头部（300 封面 + 52 标签栏 + 1 分隔线）。 */
@@ -286,11 +286,7 @@ struct ArtistHeader {
     Column({ space: 0 }) {
       Stack({ alignContent: Alignment.BottomStart }) {
         if (this.cover.length > 0) {
-          Image(Session.mediaUrl(this.cover))
-            .objectFit(ImageFit.Cover)
-            .draggable(false)
-            .width('100%')
-            .height('100%')
+          SignedImage({ path: this.cover })
         } else {
           Column()
             .width('100%')

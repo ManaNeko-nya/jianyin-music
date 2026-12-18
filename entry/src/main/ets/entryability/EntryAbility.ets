@@ -6,6 +6,7 @@ import { fileIo as fs } from '@kit.CoreFileKit';
 import { i18n } from '@kit.LocalizationKit';
 import { initBridge } from '../platform/BridgeClient';
 import { Session } from '../data/Session';
+import { AppDns } from '../data/AppDns';
 import { AppSettings, LanguageMode } from '../data/AppSettings';
 import { L10n } from '../data/L10n';
 import { Player } from '../playback/PlayerEngine';
@@ -46,6 +47,8 @@ export default class EntryAbility extends UIAbility {
     // 初始化持久化会话与设置（等价于安卓端 Application.onCreate）。
     Session.init(this.context.getApplicationContext());
     AppSettings.init(this.context.getApplicationContext());
+    // 网关 DNS 不可用时靠公共 DNS 保底，并在切换网络后重新解析。
+    AppDns.watch((): string => Session.baseUrl);
     this.applyLanguage();
     L10n.init(this.context.resourceManager);
 

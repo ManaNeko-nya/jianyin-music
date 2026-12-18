@@ -14,6 +14,7 @@ import { AppModalSheet } from '../AppModalSheet';
 import { AppUI, TopBarState } from '../AppState';
 import { SecondaryTitleBar } from '../TopBar';
 import { AppNav } from '../AppNav';
+import { SignedImage } from '../SignedImage';
 import { ProfileViewModel } from '../ScreenViewModels';
 import {
   ProviderKind, PROVIDER_JIANYIN, PROVIDER_SUBSONIC, providerLabel,
@@ -498,12 +499,7 @@ struct AccountPanel {
         Row().height(12)
         Row({ space: 0 }) {
           if (this.user.avatarUrl.length > 0) {
-            Image(Session.mediaUrl(this.user.avatarUrl))
-              .objectFit(ImageFit.Cover)
-              .draggable(false)
-              .width(78)
-              .height(78)
-              .borderRadius(39)
+            SignedImage({ path: this.user.avatarUrl, fixedSize: 78, radius: 39 })
           } else {
             Stack({ alignContent: Alignment.Center }) {
               InkGlyph({ name: 'person', boxSize: 32, color: Theme.ink.inkMuted })

@@ -2,6 +2,7 @@ import { http } from '@kit.NetworkKit';
 import { ApiException } from './Api';
 import { JObj, parseJson, jObj, jStr, jInt, errText } from './Json';
 import { Session } from './Session';
+import { AppDns } from './AppDns';
 
 const API_VERSION: string = '1.16.1';
 const CLIENT_NAME: string = 'JianYin';
@@ -71,6 +72,7 @@ export class SubsonicClient {
   }
 
   private async httpGet(url: string): Promise<SubsonicResponse> {
+    await AppDns.ensure(this.baseUrl);
     const client = http.createHttp();
     try {
       const options: http.HttpRequestOptions = {
@@ -81,10 +83,12 @@ export class SubsonicClient {
         readTimeout: 30000,
         usingCache: false,
       };
+      AppDns.applyTo(options);
       const response = await client.request(url, options);
       const text = typeof response.result === 'string' ? response.result as string : '';
       return new SubsonicResponse(response.responseCode, text);
     } catch (error) {
+      AppDns.onRequestFailed(error);
       throw new ApiException(0, `无法连接 ${hostOf(url)}：${errText(error, '网络错误')}`);
     } finally {
       client.destroy();

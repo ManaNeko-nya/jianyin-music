@@ -1,7 +1,6 @@
 import { PlaylistDetail, Track } from '../../data/Models';
 import { Player } from '../../playback/PlayerEngine';
 import { MusicRepository } from '../../data/MusicRepository';
-import { Session } from '../../data/Session';
 import { SongListPage, SongListReorder } from '../SongList';
 import { Theme, Typo, withAlpha, WHITE, BLACK, TRANSPARENT, InkPalette } from '../Theme';
 import {
@@ -14,6 +13,7 @@ import { AppUI, Backs, TopBarState } from '../AppState';
 import { SecondaryTitleBar } from '../TopBar';
 import { L10n } from '../../data/L10n';
 import { AppNav } from '../AppNav';
+import { SignedImage } from '../SignedImage';
 import { PlaylistViewModel } from '../ScreenViewModels';
 import {
   SelectionActionBar, standardSelectionActions, TrackActionsController, TrackActionsHost,
@@ -308,11 +308,7 @@ export struct PlaylistScreen {
       // 封面大图
       Stack({ alignContent: Alignment.BottomStart }) {
         if (this.d().coverUrl.length > 0) {
-          Image(Session.mediaUrl(this.d().coverUrl))
-            .objectFit(ImageFit.Cover)
-            .draggable(false)
-            .width('100%')
-            .height('100%')
+          SignedImage({ path: this.d().coverUrl })
         } else {
           Column()
             .width('100%')

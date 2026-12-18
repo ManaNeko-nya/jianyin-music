@@ -1,6 +1,6 @@
-import { Api } from './Api';
+import { Api, ApiException } from './Api';
 import { Session, User } from './Session';
-import { JObj, jObj, jArr, jInt, jBool, jStr } from './Json';
+import { JObj, jObj, jArr, jInt, jBool, jStr, errText } from './Json';
 import {
   Album, Track, Playlist, AlbumDetail, PlaylistDetail, HomeData, PageData, SearchResults,
   ArtistDetail, CommentsPage,
@@ -44,7 +44,7 @@ export class JianYinProvider implements MusicProvider {
 
   private recommendedAlbums(limit: number): Promise<Album[]> {
     return Api.getArray(
-      '/albums/recommendations', params([['limit', String(limit)]]), false).then(
+      '/albums/recommendations', params([['limit', String(limit)]])).then(
       (arr: Object[]): Album[] => albumList(arr));
   }
 
@@ -56,7 +56,7 @@ export class JianYinProvider implements MusicProvider {
       ['page_size', String(pageSize)],
       ['sort', sort],
       ['q', query],
-    ]), false);
+    ]));
     return parseAlbumPage(data);
   }
 
@@ -66,12 +66,12 @@ export class JianYinProvider implements MusicProvider {
       ['page_size', String(pageSize)],
       ['q', query],
       ['sort', query.trim().length === 0 ? 'created_at' : 'title'],
-    ]), false);
+    ]));
     return parseTrackPage(data);
   }
 
   async albumDetail(albumId: number): Promise<AlbumDetail> {
-    const data = await Api.getObject(`/albums/${albumId}`, new Map(), false);
+    const data = await Api.getObject(`/albums/${albumId}`, new Map());
     const album = parseAlbum(data);
     const tracks: Track[] = [];
     const array = jArr(data, 'tracks');
@@ -85,7 +85,7 @@ export class JianYinProvider implements MusicProvider {
   }
 
   async artistDetail(artistId: number): Promise<ArtistDetail> {
-    const data = await Api.getObject(`/artists/${artistId}`, new Map(), false);
+    const data = await Api.getObject(`/artists/${artistId}`, new Map());
     return parseArtist(data);
   }
 
@@ -94,7 +94,7 @@ export class JianYinProvider implements MusicProvider {
       ['page', String(page)],
       ['page_size', String(pageSize)],
       ['sort', 'release'],
-    ]), false);
+    ]));
     return parseTrackPage(data);
   }
 
@@ -241,7 +241,7 @@ export class JianYinProvider implements MusicProvider {
       ['q', query],
       ['page', '1'],
       ['page_size', '24'],
-    ]), false).then((data: JObj): Album[] => parseAlbumPage(data).items);
+    ])).then((data: JObj): Album[] => parseAlbumPage(data).items);
     const tracksP = this.searchTracks(query, 1);
     const albums = await albumsP;
     const tracks = await tracksP;
@@ -254,7 +254,7 @@ export class JianYinProvider implements MusicProvider {
       ['page', String(page)],
       ['page_size', String(pageSize)],
       ['sort', 'title'],
-    ]), false);
+    ]));
     return parseTrackPage(data);
   }
 
@@ -279,10 +279,17 @@ export class JianYinProvider implements MusicProvider {
       throw new Error('请填写服务器地址');
     }
     Session.setBaseUrl(normalized);
-    await Api.getObject('/albums', params([
-      ['page', '1'],
-      ['page_size', '1'],
-    ]), false);
+    try {
+      await Api.getObject('/albums', params([
+        ['page', '1'],
+        ['page_size', '1'],
+      ]), false);
+    } catch (err) {
+      if (err instanceof ApiException && err.status === 401) {
+        throw new Error('服务器已关闭游客访问，请登录');
+      }
+      throw new Error(errText(err, '游客访问失败'));
+    }
     Session.enterGuest();
   }
 
