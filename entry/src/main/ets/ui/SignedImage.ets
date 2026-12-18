@@ -1,14 +1,16 @@
+import { image } from '@kit.ImageKit';
 import { MediaLinks } from '../data/MediaLinks';
+import { ImageCache } from '../data/ImageCache';
 import { errText } from '../data/Json';
 
-/** 通过 POST 换取短期签名链接后再加载的图片；避免把长期凭证放进 URL。 */
+/** 通过 POST 换取短期签名链接、再由应用自己下载解码的图片；避免把长期凭证放进 URL。 */
 @ComponentV2
 export struct SignedImage {
   @Param path: string = '';
   /** 0 表示铺满父容器 100%×100%；大于 0 时使用固定正方形尺寸。 */
   @Param fixedSize: number = 0;
   @Param radius: number = 0;
-  @Local url: string = '';
+  @Local pixelMap: image.PixelMap | null = null;
 
   aboutToAppear(): void {
     this.load();
@@ -21,24 +23,26 @@ export struct SignedImage {
 
   private load(): void {
     const path = this.path;
-    this.url = '';
+    this.pixelMap = null;
     if (path.length === 0) {
       return;
     }
-    MediaLinks.imageUrl(path).then((url: string): void => {
+    MediaLinks.imageUrl(path).then((url: string): Promise<image.PixelMap | null> => {
+      return ImageCache.load(url);
+    }).then((pixelMap: image.PixelMap | null): void => {
       if (this.path === path) {
-        this.url = url;
+        this.pixelMap = pixelMap;
       }
     }).catch((err: Object): void => {
-      console.error(`[media] 获取图片链接失败 ${path}: ${errText(err, '')}`);
+      console.error(`[media] 获取图片失败 ${path}: ${errText(err, '')}`);
     });
   }
 
   build() {
     if (this.fixedSize > 0) {
       Stack() {
-        if (this.url.length > 0) {
-          Image(this.url)
+        if (this.pixelMap !== null) {
+          Image(this.pixelMap as image.PixelMap)
             .objectFit(ImageFit.Cover)
             .draggable(false)
             .width('100%')
@@ -51,8 +55,8 @@ export struct SignedImage {
       .clip(true)
     } else {
       Stack() {
-        if (this.url.length > 0) {
-          Image(this.url)
+        if (this.pixelMap !== null) {
+          Image(this.pixelMap as image.PixelMap)
             .objectFit(ImageFit.Cover)
             .draggable(false)
             .width('100%')

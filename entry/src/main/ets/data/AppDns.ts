@@ -114,29 +114,30 @@ class AppDnsStore {
         await this.removeRule(ruled);
       }
     }
-    const hasRule = this.ruledHosts.indexOf(host) >= 0;
-    if (await this.resolveBySystem(host)) {
-      // 有规则时命中的是规则本身，系统 DNS 依然不可用，仍需给请求补保底 DNS。
-      this.fallback = hasRule;
-      this.readyHost = host;
-      return;
-    }
-    this.fallback = true;
+    // 以 DoH 的结果为准：系统解析的缓存可能留着早就失效的地址（域名没有 A 记录还在连旧 IPv4），
+    // 表现为进程内的请求一直连不上，只能重启应用。
     const ips = await this.resolveByDoh(host);
-    if (ips.length === 0) {
-      hilog.error(DOMAIN, TAG, 'fallback resolve failed: %{public}s', host);
+    if (ips.length > 0) {
+      try {
+        await connection.addCustomDnsRule(host, ips);
+        if (this.ruledHosts.indexOf(host) < 0) {
+          this.ruledHosts.push(host);
+        }
+        hilog.info(DOMAIN, TAG, 'custom dns rule %{public}s -> %{public}s', host, ips.join(','));
+      } catch (err) {
+        hilog.error(DOMAIN, TAG, 'addCustomDnsRule failed: %{public}s', String(err));
+      }
+      this.fallback = false;
       this.readyHost = host;
       return;
     }
-    try {
-      await connection.addCustomDnsRule(host, ips);
-      if (this.ruledHosts.indexOf(host) < 0) {
-        this.ruledHosts.push(host);
-      }
-      hilog.info(DOMAIN, TAG, 'custom dns rule %{public}s -> %{public}s', host, ips.join(','));
-    } catch (err) {
-      hilog.error(DOMAIN, TAG, 'addCustomDnsRule failed: %{public}s', String(err));
+    if (await this.resolveBySystem(host)) {
+      this.fallback = this.ruledHosts.indexOf(host) >= 0;
+      this.readyHost = host;
+      return;
     }
+    hilog.error(DOMAIN, TAG, 'resolve failed: %{public}s', host);
+    this.fallback = true;
     this.readyHost = host;
   }
 
@@ -151,10 +152,38 @@ class AppDnsStore {
 
   private async resolveByDoh(host: string): Promise<string[]> {
     const v4 = await this.queryDoh(host, 'A', 1);
-    if (v4.length > 0) {
+    const v6 = await this.queryDoh(host, 'AAAA', 28);
+    if (v4.length === 0) {
+      return v6;
+    }
+    if (v6.length === 0) {
       return v4;
     }
-    return this.queryDoh(host, 'AAAA', 28);
+    // 双栈域名：设备有可用 IPv6 时优先 IPv6，避免在局域网内去连不可达的公网 IPv4。
+    return (await this.hasGlobalIpv6()) ? v6 : v4;
+  }
+
+  private async hasGlobalIpv6(): Promise<boolean> {
+    try {
+      const net = await connection.getDefaultNet();
+      const props = await connection.getConnectionProperties(net);
+      const links = props.linkAddresses;
+      if (links === undefined || links === null) {
+        return false;
+      }
+      for (const link of links) {
+        const item = link.address;
+        if (item === undefined || item === null || item.address === undefined) {
+          continue;
+        }
+        const address: string = item.address;
+        if (item.family === 2 && address.indexOf('fe80') !== 0 && address.indexOf('::1') !== 0) {
+          return true;
+        }
+      }
+    } catch (err) {
+    }
+    return false;
   }
 
   private async queryDoh(host: string, type: string, wantType: number): Promise<string[]> {
@@ -165,8 +194,8 @@ class AppDnsStore {
         method: http.RequestMethod.GET,
         header: { 'Accept': 'application/dns-json' },
         expectDataType: http.HttpDataType.STRING,
-        connectTimeout: 5000,
-        readTimeout: 5000,
+        connectTimeout: 3000,
+        readTimeout: 3000,
         usingCache: false,
         // 查询端点自身也要靠公共 DNS 解析，否则网关 DNS 坏掉时这里同样查不出去。
         dnsServers: FALLBACK_DNS,
