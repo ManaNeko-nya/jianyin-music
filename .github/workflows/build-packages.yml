@@ -80,7 +80,7 @@ jobs:
             Write-Host 'no local build-profile.json5, using the example (unsigned output)'
           }
 
-          $ace = Join-Path $env:ARKUIX_SDK_HOME 'toolchains\ace_tools\lib\ace_tools.js'
+          $ace = Join-Path $env:ARKUIX_SDK_HOME 'arkui-x\toolchains\ace_tools\lib\ace_tools.js'
           if (-not (Test-Path -LiteralPath $ace)) {
             throw "ace_tools.js not found: $ace (set the ARKUIX_SDK_HOME variable)"
           }
