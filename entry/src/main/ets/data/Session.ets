@@ -105,6 +105,8 @@ export class SessionStore {
   @Trace savedLogins: SavedLogin[] = [];
   @Trace providerKind: ProviderKind = PROVIDER_JIANYIN;
   @Trace guestMode: boolean = false;
+  /** 当前服务的地址缓存：让界面在切换服务/修改地址后立即刷新。 */
+  @Trace activeBaseUrl: string = '';
   /** 登录/登出/换服务时自增，根页面据此重建数据视图模型。 */
   @Trace dataVersion: number = 0;
 
@@ -112,6 +114,7 @@ export class SessionStore {
     this.prefs = preferences.getPreferencesSync(context, { name: 'music_session' });
     const savedKind = this.getString(SessionStore.KEY_PROVIDER, PROVIDER_JIANYIN);
     this.providerKind = savedKind === PROVIDER_SUBSONIC ? PROVIDER_SUBSONIC : PROVIDER_JIANYIN;
+    this.activeBaseUrl = this.baseUrlFor(this.providerKind);
     this.guestMode = this.getBool(SessionStore.KEY_GUEST, false);
     this.user = this.guestMode ? null : this.parseUser(this.getString(SessionStore.KEY_USER, ''));
     this.savedLogins = this.parseLogins(this.getString(SessionStore.KEY_ACCOUNTS, ''));
@@ -120,6 +123,7 @@ export class SessionStore {
   setProviderKind(kind: ProviderKind): void {
     this.providerKind = kind;
     this.putString(SessionStore.KEY_PROVIDER, kind);
+    this.activeBaseUrl = this.baseUrlFor(kind);
   }
 
   setGuestMode(value: boolean): void {
@@ -182,7 +186,7 @@ export class SessionStore {
   }
 
   get baseUrl(): string {
-    return this.baseUrlFor(this.providerKind);
+    return this.activeBaseUrl;
   }
 
   baseUrlFor(kind: ProviderKind): string {
@@ -197,6 +201,18 @@ export class SessionStore {
     const key = this.providerKind === PROVIDER_SUBSONIC
       ? SessionStore.KEY_SUB_BASE : SessionStore.KEY_BASE;
     this.putString(key, this.normalizeBase(raw));
+    this.activeBaseUrl = this.baseUrlFor(this.providerKind);
+  }
+
+  /** 网络设置页保存：同时写服务类型与地址，有变化时让各页重新拉取。 */
+  applyNetwork(kind: ProviderKind, rawBaseUrl: string): void {
+    const normalized = this.normalizeBase(rawBaseUrl, kind);
+    const changed = kind !== this.providerKind || normalized !== this.baseUrlFor(kind);
+    this.setProviderKind(kind);
+    this.setBaseUrl(normalized);
+    if (changed) {
+      this.dataVersion = this.dataVersion + 1;
+    }
   }
 
   get accessToken(): string {

@@ -47,6 +47,7 @@ export type IconName =
   | 'loopOne'
   | 'shuffle'
   | 'chevronDown'
+  | 'settings'
   | 'send';
 
 export function iconRes(name: IconName): Resource {
@@ -139,6 +140,8 @@ export function iconRes(name: IconName): Resource {
       return $r('sys.symbol.shuffle');
     case 'chevronDown':
       return $r('sys.symbol.chevron_down');
+    case 'settings':
+      return $r('sys.symbol.gearshape');
     case 'send':
       return $r('sys.symbol.paperplane_fill');
   }

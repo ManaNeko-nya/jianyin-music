@@ -79,33 +79,42 @@ class PlaylistSource implements IDataSource {
 
 @ComponentV2
 export struct PlaylistsScreen {
-  @Param dataVersion: number = 0;
-  @Local vm: PlaylistsViewModel = new PlaylistsViewModel();
+  /** 视图模型由 MusicRoot 持有：切页签重建页面时不会重新请求。 */
+  @Param vm: PlaylistsViewModel = new PlaylistsViewModel();
   @Local showCreate: boolean = false;
   @Local actionBusy: boolean = false;
   @Local actionError: string = '';
+  @Local refreshing: boolean = false;
   private source: PlaylistSource = new PlaylistSource();
 
   aboutToAppear(): void {
-    this.vm.load(true);
-  }
-
-  @Monitor('dataVersion')
-  onSessionChanged(): void {
-    this.source.reload([]);
-    this.vm = new PlaylistsViewModel();
-    this.vm.load(true);
+    this.vm.ensureLoaded();
+    // 页面重建时只恢复本地列表数据，不发起网络请求；刷新交给下拉手势。
+    const state = this.vm.state;
+    if (state instanceof Success) {
+      this.source.reload((state as Success<Playlist[]>).data);
+    }
   }
 
   @Monitor('vm.state')
   onStateChange(): void {
     const state = this.vm.state;
     if (state instanceof Success) {
+      this.refreshing = false;
       const items = (state as Success<Playlist[]>).data;
       if (!this.source.sameOrderAs(items)) {
         this.source.reload(items);
       }
+    } else if (state instanceof LoadError) {
+      this.refreshing = false;
     }
+  }
+
+  private refresh(): void {
+    this.refreshing = true;
+    this.vm.load(true, (): void => {
+      this.refreshing = false;
+    });
   }
 
   build() {
@@ -134,7 +143,12 @@ export struct PlaylistsScreen {
             if ((this.vm.state as Success<Playlist[]>).data.length === 0) {
               EmptyBox({ title: '还没有歌单', subtitle: '点击右上角加号创建你的第一个歌单' })
             } else {
-              this.playlistList()
+              Refresh({ refreshing: this.refreshing }) {
+                this.playlistList()
+              }
+              .onRefreshing(() => this.refresh())
+              .width('100%')
+              .height('100%')
             }
           }
         }

@@ -711,7 +711,10 @@ export struct PlayCircleButton {
   }
 }
 
-/** 下划线输入框：label + 无边框输入 + 底部发丝线。 */
+/**
+ * 下划线输入框：label + 无边框输入 + 底部发丝线。
+ * label 会以 Kicker 形式渲染成字段标题，页面不要再在上方重复加同类标题。
+ */
 @ComponentV2
 export struct UnderlinedField {
   @Param value: string = '';

@@ -13,6 +13,30 @@ export enum LanguageMode {
   English = 'English',
 }
 
+/** 播放页与小窗的封面取色方式。 */
+export enum CoverColorMode {
+  Average = 'Average',
+  Vivid = 'Vivid',
+}
+
+export function coverColorModeLabel(mode: CoverColorMode): string {
+  switch (mode) {
+    case CoverColorMode.Average:
+      return '平均色';
+    default:
+      return '鲜艳色';
+  }
+}
+
+export function coverColorModeDescription(mode: CoverColorMode): string {
+  switch (mode) {
+    case CoverColorMode.Average:
+      return '整张封面的平均值，颜色更柔和';
+    default:
+      return '提取封面最鲜明的颜色，底色更有辨识度';
+  }
+}
+
 export function languageModeLabel(mode: LanguageMode): string {
   switch (mode) {
     case LanguageMode.Chinese:
@@ -85,6 +109,7 @@ export class AppSettingsStore {
   private static readonly KEY_THEME = 'theme_mode';
   private static readonly KEY_PLAY_MODE = 'play_mode';
   private static readonly KEY_LANGUAGE = 'language_mode';
+  private static readonly KEY_COVER_COLOR = 'cover_color_mode';
 
   private prefs: preferences.Preferences | null = null;
 
@@ -92,6 +117,7 @@ export class AppSettingsStore {
   @Trace themeMode: ThemeMode = ThemeMode.System;
   @Trace playMode: PlayMode = PlayMode.Order;
   @Trace languageMode: LanguageMode = LanguageMode.System;
+  @Trace coverColorMode: CoverColorMode = CoverColorMode.Vivid;
 
   init(context: common.Context): void {
     this.prefs = preferences.getPreferencesSync(context, { name: 'app_settings' });
@@ -99,6 +125,12 @@ export class AppSettingsStore {
     this.themeMode = this.parseTheme(this.getString(AppSettingsStore.KEY_THEME, 'System'));
     this.playMode = this.parsePlayMode(this.getString(AppSettingsStore.KEY_PLAY_MODE, 'Order'));
     this.languageMode = this.parseLanguage(this.getString(AppSettingsStore.KEY_LANGUAGE, 'System'));
+    this.coverColorMode = this.parseCoverColor(
+      this.getString(AppSettingsStore.KEY_COVER_COLOR, CoverColorMode.Vivid));
+  }
+
+  private parseCoverColor(raw: string): CoverColorMode {
+    return raw === CoverColorMode.Average ? CoverColorMode.Average : CoverColorMode.Vivid;
   }
 
   private parseLanguage(raw: string): LanguageMode {
@@ -201,6 +233,11 @@ export class AppSettingsStore {
   setLanguageMode(mode: LanguageMode): void {
     this.languageMode = mode;
     this.putString(AppSettingsStore.KEY_LANGUAGE, mode);
+  }
+
+  setCoverColorMode(mode: CoverColorMode): void {
+    this.coverColorMode = mode;
+    this.putString(AppSettingsStore.KEY_COVER_COLOR, mode);
   }
 }
 

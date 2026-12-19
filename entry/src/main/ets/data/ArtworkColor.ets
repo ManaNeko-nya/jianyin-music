@@ -1,17 +1,104 @@
 import { http } from '@kit.NetworkKit';
 import { image } from '@kit.ImageKit';
+import { AppDns } from './AppDns';
+import { Session } from './Session';
+
+/** 取色样本边长：封面配色用 64×64 足够代表，解码成本也可控。 */
+const SAMPLE_SIDE: number = 64;
+/** 鲜艳色的色相桶数量（每桶 15°）。 */
+const HUE_BUCKETS: number = 24;
 
 /** 下载图片并计算 64x64 平均色（跳过半透明像素），失败返回 null。 */
 export async function averageColor(url: string): Promise<string | null> {
+  const bytes = await loadSample(url);
+  return bytes === null ? null : averageOf(bytes);
+}
+
+/**
+ * 鲜艳色（印象色）。
+ * 平均色会把互补色混成灰色，这里改为：按色相分桶，取饱和度权重最高的一簇，
+ * 再提高饱和度、把亮度拉回中间调；整张图没有彩色像素时退回平均色。
+ */
+export async function vividColor(url: string): Promise<string | null> {
+  const bytes = await loadSample(url);
+  if (bytes === null) {
+    return null;
+  }
+  const weights: number[] = [];
+  const sinSums: number[] = [];
+  const cosSums: number[] = [];
+  const satSums: number[] = [];
+  const lightSums: number[] = [];
+  for (let i = 0; i < HUE_BUCKETS; i++) {
+    weights.push(0);
+    sinSums.push(0);
+    cosSums.push(0);
+    satSums.push(0);
+    lightSums.push(0);
+  }
+
+  let vividTotal = 0;
+  for (let i = 0; i + 3 < bytes.length; i += 4) {
+    if (bytes[i + 3] < 128) {
+      continue;
+    }
+    const hsl = rgbToHsl(bytes[i], bytes[i + 1], bytes[i + 2]);
+    const hue = hsl[0];
+    const saturation = hsl[1];
+    const lightness = hsl[2];
+    if (saturation < 0.2 || lightness < 0.08 || lightness > 0.92) {
+      continue;
+    }
+    // 越鲜艳、越接近中间亮度，越能代表封面给人的色彩印象。
+    const weight = saturation * saturation * Math.max(0, 1 - Math.abs(lightness - 0.5) * 1.3);
+    if (weight <= 0) {
+      continue;
+    }
+    const bucket = Math.floor(hue / 15) % HUE_BUCKETS;
+    const radian = hue * Math.PI / 180;
+    weights[bucket] += weight;
+    sinSums[bucket] += Math.sin(radian) * weight;
+    cosSums[bucket] += Math.cos(radian) * weight;
+    satSums[bucket] += saturation * weight;
+    lightSums[bucket] += lightness * weight;
+    vividTotal += weight;
+  }
+
+  if (vividTotal < 3) {
+    return averageOf(bytes);
+  }
+
+  let best = -1;
+  let bestWeight = 0;
+  for (let i = 0; i < HUE_BUCKETS; i++) {
+    if (weights[i] > bestWeight) {
+      bestWeight = weights[i];
+      best = i;
+    }
+  }
+  if (best < 0 || bestWeight <= 0) {
+    return averageOf(bytes);
+  }
+
+  const hue = (Math.atan2(sinSums[best], cosSums[best]) * 180 / Math.PI + 360) % 360;
+  const saturation = clamp((satSums[best] / bestWeight) * 1.5 + 0.12, 0.55, 0.9);
+  const lightness = clamp(lightSums[best] / bestWeight, 0.42, 0.6);
+  return argbFromHsl(hue, saturation, lightness);
+}
+
+async function loadSample(url: string): Promise<Uint8Array | null> {
   const client = http.createHttp();
   try {
-    const resp = await client.request(url, {
+    await AppDns.ensure(Session.baseUrl);
+    const options: http.HttpRequestOptions = {
       method: http.RequestMethod.GET,
       expectDataType: http.HttpDataType.ARRAY_BUFFER,
       connectTimeout: 10000,
       readTimeout: 20000,
       usingCache: true,
-    });
+    };
+    AppDns.applyTo(options);
+    const resp = await client.request(url, options);
     if (resp.responseCode < 200 || resp.responseCode >= 300) {
       return null;
     }
@@ -20,35 +107,26 @@ export async function averageColor(url: string): Promise<string | null> {
     if (source === null || source === undefined) {
       return null;
     }
-    const pixelMap = await source.createPixelMap({
-      desiredSize: { width: 64, height: 64 },
-      desiredPixelFormat: image.PixelMapFormat.RGBA_8888,
-    });
-    source.release();
-    const info = await pixelMap.getImageInfo();
-    const size = info.size.width * info.size.height * 4;
-    const data = new ArrayBuffer(size);
-    await pixelMap.readPixelsToBuffer(data);
-    pixelMap.release();
-    const bytes = new Uint8Array(data);
-    let red = 0;
-    let green = 0;
-    let blue = 0;
-    let count = 0;
-    for (let i = 0; i + 3 < bytes.length; i += 4) {
-      const a = bytes[i + 3];
-      if (a < 128) {
-        continue;
+    try {
+      const pixelMap = await source.createPixelMap({
+        desiredSize: { width: SAMPLE_SIDE, height: SAMPLE_SIDE },
+        desiredPixelFormat: image.PixelMapFormat.RGBA_8888,
+      });
+      if (pixelMap === null || pixelMap === undefined) {
+        return null;
       }
-      red += bytes[i];
-      green += bytes[i + 1];
-      blue += bytes[i + 2];
-      count++;
+      try {
+        const info = await pixelMap.getImageInfo();
+        const size = info.size.width * info.size.height * 4;
+        const data = new ArrayBuffer(size);
+        await pixelMap.readPixelsToBuffer(data);
+        return new Uint8Array(data);
+      } finally {
+        pixelMap.release();
+      }
+    } finally {
+      source.release();
     }
-    if (count === 0) {
-      return null;
-    }
-    return argbFromRgb(Math.round(red / count), Math.round(green / count), Math.round(blue / count));
   } catch (err) {
     return null;
   } finally {
@@ -56,10 +134,89 @@ export async function averageColor(url: string): Promise<string | null> {
   }
 }
 
-function argbFromRgb(r: number, g: number, b: number): string {
+function averageOf(bytes: Uint8Array): string | null {
+  let red = 0;
+  let green = 0;
+  let blue = 0;
+  let count = 0;
+  for (let i = 0; i + 3 < bytes.length; i += 4) {
+    if (bytes[i + 3] < 128) {
+      continue;
+    }
+    red += bytes[i];
+    green += bytes[i + 1];
+    blue += bytes[i + 2];
+    count++;
+  }
+  if (count === 0) {
+    return null;
+  }
+  return argbFromRgb(red / count, green / count, blue / count);
+}
+
+/** [色相 0-360, 饱和度 0-1, 亮度 0-1]。 */
+function rgbToHsl(red: number, green: number, blue: number): number[] {
+  const r = red / 255;
+  const g = green / 255;
+  const b = blue / 255;
+  const max = Math.max(r, Math.max(g, b));
+  const min = Math.min(r, Math.min(g, b));
+  const lightness = (max + min) / 2;
+  const delta = max - min;
+  if (delta === 0) {
+    return [0, 0, lightness];
+  }
+  const saturation = delta / (1 - Math.abs(2 * lightness - 1));
+  let hue = 0;
+  if (max === r) {
+    hue = ((g - b) / delta) % 6;
+  } else if (max === g) {
+    hue = (b - r) / delta + 2;
+  } else {
+    hue = (r - g) / delta + 4;
+  }
+  hue = hue * 60;
+  return [hue < 0 ? hue + 360 : hue, saturation, lightness];
+}
+
+function argbFromHsl(hue: number, saturation: number, lightness: number): string {
+  const c = (1 - Math.abs(2 * lightness - 1)) * saturation;
+  const hp = hue / 60;
+  const x = c * (1 - Math.abs(hp % 2 - 1));
+  let r = 0;
+  let g = 0;
+  let b = 0;
+  if (hp < 1) {
+    r = c;
+    g = x;
+  } else if (hp < 2) {
+    r = x;
+    g = c;
+  } else if (hp < 3) {
+    g = c;
+    b = x;
+  } else if (hp < 4) {
+    g = x;
+    b = c;
+  } else if (hp < 5) {
+    r = x;
+    b = c;
+  } else {
+    r = c;
+    b = x;
+  }
+  const m = lightness - c / 2;
+  return argbFromRgb((r + m) * 255, (g + m) * 255, (b + m) * 255);
+}
+
+function argbFromRgb(red: number, green: number, blue: number): string {
   const hex = (v: number): string => {
     const s = Math.min(Math.max(Math.round(v), 0), 255).toString(16);
     return s.length === 1 ? `0${s}` : s;
   };
-  return `#FF${hex(r)}${hex(g)}${hex(b)}`;
+  return `#FF${hex(red)}${hex(green)}${hex(blue)}`;
+}
+
+function clamp(value: number, min: number, max: number): number {
+  return Math.min(Math.max(value, min), max);
 }

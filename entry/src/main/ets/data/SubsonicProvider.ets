@@ -1,6 +1,6 @@
 import {
   Album, AlbumDetail, ArtistDetail, ArtistRef, CommentsPage, HomeData, PageData, Playlist,
-  PlaylistDetail, SearchResults, Track,
+  PlaylistDetail, ProfileStats, SearchResults, Track,
 } from './Models';
 import { Session, User } from './Session';
 import { JObj, JArr, jObj, jObjAt, jStr, jInt, jBool, isNull } from './Json';
@@ -637,5 +637,34 @@ export class SubsonicProvider implements MusicProvider {
   async logout(): Promise<void> {
     Session.clear();
     this.resetIds();
+  }
+
+  async updateNickname(nickname: string): Promise<User> {
+    throw new ApiException(0, '当前服务不支持修改昵称');
+  }
+
+  async updateAvatar(avatarUrl: string): Promise<User> {
+    throw new ApiException(0, '当前服务不支持修改头像');
+  }
+
+  async uploadAvatar(data: ArrayBuffer, fileName: string, contentType: string): Promise<string> {
+    throw new ApiException(0, '当前服务不支持上传头像');
+  }
+
+  async changePassword(oldPassword: string, newPassword: string): Promise<void> {
+    throw new ApiException(0, '当前服务不支持修改密码');
+  }
+
+  async profileStats(): Promise<ProfileStats> {
+    if (!Session.loggedIn) {
+      return new ProfileStats(0, 0, 0);
+    }
+    const page = await this.trackPage(1, 1, '');
+    const lists = await this.playlists();
+    let playlistTracks = 0;
+    for (const playlist of lists) {
+      playlistTracks += playlist.count;
+    }
+    return new ProfileStats(page.total, lists.length, playlistTracks);
   }
 }

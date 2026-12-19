@@ -2,7 +2,7 @@ import { Session } from '../data/Session';
 import { MusicRepository } from '../data/MusicRepository';
 import {
   Album, Track, Playlist, AlbumDetail, PlaylistDetail, HomeData, PageData, SearchResults,
-  ArtistDetail, CommentItem, CommentsPage,
+  ArtistDetail, CommentItem, CommentsPage, ProfileStats,
 } from '../data/Models';
 import { LyricLine, parseLrc } from '../data/Lyrics';
 import { LoadState, Loading, Success, LoadError } from './Components';
@@ -12,12 +12,18 @@ import { ProviderKind } from '../data/ProviderTypes';
 @ObservedV2
 export class HomeViewModel {
   @Trace state: LoadState<HomeData> = new Loading<HomeData>();
+  private loadedOnce: boolean = false;
 
-  constructor() {
+  /** 首次进入页面时加载；之后页面重建只读缓存，刷新交给下拉手势。 */
+  ensureLoaded(): void {
+    if (this.loadedOnce) {
+      return;
+    }
     this.load();
   }
 
   load(): void {
+    this.loadedOnce = true;
     MusicRepository.home().then((data: HomeData): void => {
       this.state = new Success<HomeData>(data);
     }).catch((err: Object): void => {
@@ -53,12 +59,18 @@ const ALBUMS_PAGE_SIZE = 30;
 @ObservedV2
 export class LibraryViewModel {
   @Trace state: LoadState<LibraryData> = new Loading<LibraryData>();
+  private loadedOnce: boolean = false;
 
-  constructor() {
+  /** 首次进入页面时加载；之后页面重建只读缓存，刷新交给下拉手势。 */
+  ensureLoaded(): void {
+    if (this.loadedOnce) {
+      return;
+    }
     this.load();
   }
 
   load(): void {
+    this.loadedOnce = true;
     const songsPromise = MusicRepository.trackPage(1, SONGS_PAGE_SIZE);
     const albumsPromise = MusicRepository.albumPage(1, ALBUMS_PAGE_SIZE);
     songsPromise.then((songs: PageData<Track>): void => {
@@ -237,10 +249,22 @@ export class ArtistTracksViewModel {
 @ObservedV2
 export class PlaylistsViewModel {
   @Trace state: LoadState<Playlist[]> = new Loading<Playlist[]>();
+  private loadedOnce: boolean = false;
 
-  load(keepData: boolean = false): void {
+  /** 首次进入页面时加载；之后页面重建只读缓存，刷新交给下拉手势。 */
+  ensureLoaded(): void {
+    if (this.loadedOnce) {
+      return;
+    }
+    this.load(true);
+  }
+
+  load(keepData: boolean = false, onDone: () => void = () => {
+  }): void {
+    this.loadedOnce = true;
     if (!Session.loggedIn) {
       this.state = new Success<Playlist[]>([]);
+      onDone();
       return;
     }
     const previous = this.state;
@@ -249,11 +273,13 @@ export class PlaylistsViewModel {
     }
     MusicRepository.playlists().then((data: Playlist[]): void => {
       this.state = new Success<Playlist[]>(data);
+      onDone();
     }).catch((err: Object): void => {
       // 静默刷新失败时保留原列表，避免清空当前内容。
       if (!keepData || !(previous instanceof Success)) {
         this.state = new LoadError<Playlist[]>(errText(err, '加载失败'));
       }
+      onDone();
     });
   }
 
@@ -520,6 +546,121 @@ export class ProfileViewModel {
 
   clearError(): void {
     this.state.error = '';
+  }
+}
+
+/** 「我的」页统计：加载中显示占位，失败保持占位，不阻塞账户卡与设置入口。 */
+@ObservedV2
+export class ProfileStatsState {
+  @Trace loading: boolean = false;
+  @Trace uploaded: number = -1;
+  @Trace playlists: number = -1;
+  @Trace playlistTracks: number = -1;
+}
+
+@ObservedV2
+export class ProfileStatsViewModel {
+  @Trace state: ProfileStatsState = new ProfileStatsState();
+  private requestToken: number = 0;
+  private loadedOnce: boolean = false;
+
+  /** 首次进入「我的」页时加载；之后页面重建只读缓存，刷新交给下拉手势。 */
+  ensureLoaded(): void {
+    if (this.loadedOnce) {
+      return;
+    }
+    this.reload();
+  }
+
+  reload(): void {
+    this.loadedOnce = true;
+    this.requestToken = this.requestToken + 1;
+    const token = this.requestToken;
+    if (Session.user === null || !Session.loggedIn) {
+      this.state = new ProfileStatsState();
+      return;
+    }
+    const next = new ProfileStatsState();
+    next.loading = true;
+    this.state = next;
+    MusicRepository.profileStats().then((stats: ProfileStats): void => {
+      if (token !== this.requestToken) {
+        return;
+      }
+      const done = new ProfileStatsState();
+      done.uploaded = stats.uploaded;
+      done.playlists = stats.playlists;
+      done.playlistTracks = stats.playlistTracks;
+      this.state = done;
+    }).catch((_err: Object): void => {
+      if (token !== this.requestToken) {
+        return;
+      }
+      this.state = new ProfileStatsState();
+    });
+  }
+}
+
+@ObservedV2
+export class AccountViewModel {
+  @Trace savingProfile: boolean = false;
+  @Trace savingPassword: boolean = false;
+  @Trace uploadingAvatar: boolean = false;
+  @Trace error: string = '';
+
+  async saveNickname(nickname: string): Promise<boolean> {
+    if (this.savingProfile) {
+      return false;
+    }
+    this.savingProfile = true;
+    this.error = '';
+    try {
+      await MusicRepository.updateNickname(nickname);
+      this.savingProfile = false;
+      return true;
+    } catch (err) {
+      this.savingProfile = false;
+      this.error = errText(err, '保存昵称失败');
+      return false;
+    }
+  }
+
+  async saveAvatar(avatarUrl: string): Promise<boolean> {
+    if (this.uploadingAvatar) {
+      return false;
+    }
+    this.uploadingAvatar = true;
+    this.error = '';
+    try {
+      await MusicRepository.updateAvatar(avatarUrl);
+      this.uploadingAvatar = false;
+      return true;
+    } catch (err) {
+      this.uploadingAvatar = false;
+      this.error = errText(err, '保存头像失败');
+      return false;
+    }
+  }
+
+  async changePassword(oldPassword: string, newPassword: string): Promise<boolean> {
+    if (this.savingPassword) {
+      return false;
+    }
+    this.savingPassword = true;
+    this.error = '';
+    try {
+      await MusicRepository.changePassword(oldPassword, newPassword);
+      this.savingPassword = false;
+      return true;
+    } catch (err) {
+      this.savingPassword = false;
+      this.error = errText(err, '修改密码失败');
+      return false;
+    }
+  }
+
+  clearError(): void {
+    this.error = '';
   }
 }
 

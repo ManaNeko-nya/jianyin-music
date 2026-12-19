@@ -17,16 +17,34 @@ import { SelectionActionBar, standardSelectionActions, TrackActionsController, T
 @ComponentV2
 export struct LibraryScreen {
   @Param dataVersion: number = 0;
-  @Local vm: LibraryViewModel = new LibraryViewModel();
+  /** 视图模型由 MusicRoot 持有：切页签重建页面时不会重新请求。 */
+  @Param vm: LibraryViewModel = new LibraryViewModel();
   @Local selectionMode: boolean = false;
   @Local selectedIds: Set<number> = new Set<number>();
   @Local actions: TrackActionsController = new TrackActionsController();
+  @Local refreshing: boolean = false;
+
+  aboutToAppear(): void {
+    this.vm.ensureLoaded();
+  }
 
   @Monitor('dataVersion')
   onSessionChanged(): void {
     this.selectionMode = false;
     this.selectedIds = new Set<number>();
-    this.vm = new LibraryViewModel();
+  }
+
+  @Monitor('vm.state')
+  onLoadStateChanged(): void {
+    const state = this.vm.state;
+    if (state instanceof Success || state instanceof LoadError) {
+      this.refreshing = false;
+    }
+  }
+
+  private refresh(): void {
+    this.refreshing = true;
+    this.vm.load();
   }
 
   private enqueueSelected(data: LibraryData): void {
@@ -193,6 +211,9 @@ export struct LibraryScreen {
         hasMore: stateData.hasMoreSongs,
         loadingMore: stateData.loadingMoreSongs,
         hasMoreAction: true,
+        pullRefresh: true,
+        refreshing: this.refreshing,
+        onRefresh: (): void => this.refresh(),
         onLoadMore: (): void => this.vm.loadMoreSongs(),
         header: (): void => {
           this.songsHeader(stateData.songs.total, stateData)
@@ -264,6 +285,9 @@ export struct LibraryScreen {
         albums: stateData.albums.items,
         loadingMore: stateData.loadingMoreAlbums,
         hasMore: stateData.hasMoreAlbums,
+        pullRefresh: true,
+        refreshing: this.refreshing,
+        onRefresh: (): void => this.refresh(),
         onLoadMore: (): void => this.vm.loadMoreAlbums(),
       })
     }
@@ -275,11 +299,29 @@ struct AlbumGrid {
   @Param albums: Album[] = [];
   @Param loadingMore: boolean = false;
   @Param hasMore: boolean = false;
+  @Param pullRefresh: boolean = false;
+  @Param refreshing: boolean = false;
   @Event onLoadMore: () => void = () => {
+  };
+  @Event onRefresh: () => void = () => {
   };
   private scroller: Scroller = new Scroller();
 
   build() {
+    if (this.pullRefresh) {
+      Refresh({ refreshing: this.refreshing }) {
+        this.albumList()
+      }
+      .onRefreshing(() => this.onRefresh())
+      .width('100%')
+      .height('100%')
+    } else {
+      this.albumList()
+    }
+  }
+
+  @Builder
+  private albumList() {
     List({ scroller: this.scroller, space: 0 }) {
       ListItem() {
         Kicker({ text: L10n.fmt('fmt_albums_count', [this.albums.length]) })

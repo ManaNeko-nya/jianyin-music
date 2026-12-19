@@ -15,13 +15,26 @@ import { HomeViewModel } from '../ScreenViewModels';
 
 @ComponentV2
 export struct HomeScreen {
-  @Param dataVersion: number = 0;
-  @Local vm: HomeViewModel = new HomeViewModel();
+  /** 视图模型由 MusicRoot 持有：切页签重建页面时不会重新请求。 */
+  @Param vm: HomeViewModel = new HomeViewModel();
   @Local actions: TrackActionsController = new TrackActionsController();
+  @Local refreshing: boolean = false;
 
-  @Monitor('dataVersion')
-  onSessionChanged(): void {
-    this.vm = new HomeViewModel();
+  aboutToAppear(): void {
+    this.vm.ensureLoaded();
+  }
+
+  @Monitor('vm.state')
+  onLoadStateChanged(): void {
+    const state = this.vm.state;
+    if (state instanceof Success || state instanceof LoadError) {
+      this.refreshing = false;
+    }
+  }
+
+  private refresh(): void {
+    this.refreshing = true;
+    this.vm.load();
   }
 
   build() {
@@ -38,6 +51,8 @@ export struct HomeScreen {
           data: (this.vm.state as Success<HomeData>).data,
           actions: this.actions,
           dark: Theme.darkTheme,
+          refreshing: this.refreshing,
+          onRefresh: (): void => this.refresh(),
         })
       }
 
@@ -65,12 +80,18 @@ struct HomeContent {
   @Param data: HomeData = new HomeData([], [], [], []);
   @Param actions: TrackActionsController = new TrackActionsController();
   @Param dark: boolean = false;
+  @Param refreshing: boolean = false;
+  @Event onRefresh: () => void = () => {
+  };
 
   build() {
     SongListPage({
       tracks: this.data.latest,
       currentTrackId: Player.state.track !== null ? Player.state.track.id : -1,
       showEmptyState: false,
+      pullRefresh: true,
+      refreshing: this.refreshing,
+      onRefresh: (): void => this.onRefresh(),
       header: (): void => {
         this.headerItems()
       },

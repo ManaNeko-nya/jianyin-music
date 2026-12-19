@@ -3,7 +3,7 @@ import { Session, User } from './Session';
 import { JObj, jObj, jArr, jInt, jBool, jStr, errText } from './Json';
 import {
   Album, Track, Playlist, AlbumDetail, PlaylistDetail, HomeData, PageData, SearchResults,
-  ArtistDetail, CommentsPage,
+  ArtistDetail, CommentsPage, ProfileStats,
   parseAlbum, parseTrack, parsePlaylist, parseAlbumPage, parseTrackPage, parseArtist,
   parseComments, albumList, playlistList, intIds,
 } from './Models';
@@ -315,5 +315,66 @@ export class JianYinProvider implements MusicProvider {
       await pending;
     } catch (err) {
     }
+  }
+
+  async updateNickname(nickname: string): Promise<User> {
+    this.ensureLoggedIn();
+    const trimmed = nickname.trim();
+    if (trimmed.length === 0) {
+      throw new Error('昵称不能为空');
+    }
+    const data = await Api.patchObject('/users/me', { 'nickname': trimmed });
+    return this.applyUser(data);
+  }
+
+  async updateAvatar(avatarUrl: string): Promise<User> {
+    this.ensureLoggedIn();
+    const data = await Api.patchObject('/users/me', { 'avatar_url': avatarUrl });
+    return this.applyUser(data);
+  }
+
+  async uploadAvatar(data: ArrayBuffer, fileName: string, contentType: string): Promise<string> {
+    this.ensureLoggedIn();
+    const out = await Api.uploadFile('/files/upload', params([['kind', 'avatar']]),
+      'file', fileName, contentType, data);
+    const url = jStr(out, 'url');
+    if (url.length === 0) {
+      throw new Error('服务器未返回头像地址');
+    }
+    return url;
+  }
+
+  async changePassword(oldPassword: string, newPassword: string): Promise<void> {
+    this.ensureLoggedIn();
+    await Api.postObject('/users/me/password', {
+      'old_password': oldPassword,
+      'new_password': newPassword,
+    });
+  }
+
+  async profileStats(): Promise<ProfileStats> {
+    if (!Session.loggedIn) {
+      return new ProfileStats(0, 0, 0);
+    }
+    const tracks = await Api.getObject('/tracks', params([
+      ['page', '1'],
+      ['page_size', '1'],
+    ]));
+    const lists = await Api.getArray('/favorite-lists');
+    const playlists = playlistList(lists);
+    let playlistTracks = 0;
+    for (const playlist of playlists) {
+      playlistTracks += playlist.count;
+    }
+    return new ProfileStats(jInt(tracks, 'total'), playlists.length, playlistTracks);
+  }
+
+  private applyUser(data: JObj): User {
+    const user = User.from(data);
+    if (user === null) {
+      throw new Error('服务器未返回用户信息');
+    }
+    Session.saveUser(user);
+    return user;
   }
 }

@@ -210,6 +210,19 @@ export class HomeData {
   }
 }
 
+/** 「我的」页统计：曲库歌曲数、歌单数、歌单内歌曲总数。 */
+export class ProfileStats {
+  readonly uploaded: number;
+  readonly playlists: number;
+  readonly playlistTracks: number;
+
+  constructor(uploaded: number, playlists: number, playlistTracks: number) {
+    this.uploaded = uploaded;
+    this.playlists = playlists;
+    this.playlistTracks = playlistTracks;
+  }
+}
+
 export class PageData<T> {
   readonly items: T[];
   readonly total: number;

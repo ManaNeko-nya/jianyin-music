@@ -1,18 +1,25 @@
-import { Session } from '../data/Session';
+import { Session, SessionStore } from '../data/Session';
 import { Track } from '../data/Models';
 import { Player, PlayerState } from '../playback/PlayerEngine';
-import { averageColor } from '../data/ArtworkColor';
+import { averageColor, vividColor } from '../data/ArtworkColor';
+import { AppSettings, AppSettingsStore, CoverColorMode } from '../data/AppSettings';
 import { MediaLinks } from '../data/MediaLinks';
 import { Theme, playerBaseColorFor } from './Theme';
 import { MiniPlayer, InkBottomDock, DockTab, AppTopBar } from './Components';
 import { PlayerOpen, PlayerOpenRequest, Backs, AppMetrics, BottomBar } from './AppState';
 import { AppNav } from './AppNav';
+import {
+  HomeViewModel, LibraryViewModel, PlaylistsViewModel, ProfileStatsViewModel,
+} from './ScreenViewModels';
 import { HomeScreen } from './screens/HomeScreen';
 import { LibraryScreen } from './screens/LibraryScreen';
 import { PlaylistsScreen } from './screens/PlaylistsScreen';
 import { PlaylistScreen } from './screens/PlaylistScreen';
 import { ProfileScreen, LoginScreen } from './screens/ProfileScreen';
-import { AboutScreen } from './screens/SettingsScreens';
+import { AccountScreen } from './screens/AccountScreen';
+import {
+  AboutScreen, LicensesScreen, NetworkSettingsScreen, SettingsHomeScreen, ThemeSettingsScreen,
+} from './screens/SettingsScreens';
 import { SearchScreen } from './screens/SearchScreen';
 import { AlbumScreen } from './screens/AlbumScreen';
 import { ArtistScreen } from './screens/ArtistScreen';
@@ -28,6 +35,13 @@ export struct MusicRoot {
   @Local rawThemeColor: string = '#FF14161B';
   @Local animatedThemeColor: string = '#FF14161B';
   @Local openReq: PlayerOpenRequest = PlayerOpen;
+  @Local settings: AppSettingsStore = AppSettings;
+  @Local session: SessionStore = Session;
+  /** 四个主页的视图模型由根组件持有：页签切换/页面重建不会触发重新请求。 */
+  @Local homeVm: HomeViewModel = new HomeViewModel();
+  @Local libraryVm: LibraryViewModel = new LibraryViewModel();
+  @Local playlistsVm: PlaylistsViewModel = new PlaylistsViewModel();
+  @Local profileStatsVm: ProfileStatsViewModel = new ProfileStatsViewModel();
   private pendingOpen: boolean = false;
 
   aboutToAppear(): void {
@@ -48,6 +62,22 @@ export struct MusicRoot {
     }
   }
 
+  /** 登录/登出/切换服务器后统一重载四个主页，页面本身不再各自监听会话变化。 */
+  @Monitor('session.dataVersion')
+  onSessionChanged(): void {
+    this.homeVm.load();
+    this.libraryVm.load();
+    // 会话变化时不保留上一个账号的歌单，避免短暂串号。
+    this.playlistsVm.load(false);
+    this.profileStatsVm.reload();
+  }
+
+  /** 主题设置里切换「平均色 / 鲜艳色」后，立即按当前封面重新取色。 */
+  @Monitor('settings.coverColorMode')
+  onCoverColorModeChanged(): void {
+    this.refreshArtColor();
+  }
+
   private refreshArtColor(): void {
     const track = Player.state.track;
     const fallback = Theme.ink.raised;
@@ -57,9 +87,15 @@ export struct MusicRoot {
       return;
     }
     MediaLinks.imageUrl(path).then((url: string): void => {
-      averageColor(url).then((rgb: string | null): void => {
-        this.applyThemeColor(rgb !== null ? rgb : fallback);
-      });
+      if (AppSettings.coverColorMode === CoverColorMode.Average) {
+        averageColor(url).then((rgb: string | null): void => {
+          this.applyThemeColor(rgb !== null ? rgb : fallback);
+        });
+      } else {
+        vividColor(url).then((rgb: string | null): void => {
+          this.applyThemeColor(rgb !== null ? rgb : fallback);
+        });
+      }
     }).catch((err: Object): void => {
       console.error(`[media] 计算封面主色失败 ${path}: ${err}`);
       this.applyThemeColor(fallback);
@@ -200,6 +236,16 @@ export struct MusicRoot {
           PlaylistScreen({ playlistId: this.parseId(name) })
         } else if (name === 'login') {
           LoginScreen()
+        } else if (name === 'account') {
+          AccountScreen()
+        } else if (name === 'settings') {
+          SettingsHomeScreen()
+        } else if (name === 'settings/network') {
+          NetworkSettingsScreen()
+        } else if (name === 'settings/theme') {
+          ThemeSettingsScreen()
+        } else if (name === 'settings/licenses') {
+          LicensesScreen()
         } else if (name === 'settings/about') {
           AboutScreen()
         }
@@ -237,22 +283,22 @@ export struct MusicRoot {
         Column({ space: 0 }) {
           Tabs({ barPosition: BarPosition.Start, index: AppNav.tabIndex() }) {
             TabContent() {
-              HomeScreen({ dataVersion: Session.dataVersion })
+              HomeScreen({ vm: this.homeVm })
             }
             .tabBar('首页')
 
             TabContent() {
-              LibraryScreen({ dataVersion: Session.dataVersion })
+              LibraryScreen({ dataVersion: Session.dataVersion, vm: this.libraryVm })
             }
             .tabBar('曲库')
 
             TabContent() {
-              PlaylistsScreen({ dataVersion: Session.dataVersion })
+              PlaylistsScreen({ vm: this.playlistsVm })
             }
             .tabBar('歌单')
 
             TabContent() {
-              ProfileScreen()
+              ProfileScreen({ vm: this.profileStatsVm })
             }
             .tabBar('我的')
           }

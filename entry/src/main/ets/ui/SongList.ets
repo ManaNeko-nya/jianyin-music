@@ -99,6 +99,11 @@ export struct SongListPage {
   @Param loadingMore: boolean = false;
   @Param hasMoreAction: boolean = false;
   @Param reorder: SongListReorder | undefined = undefined;
+  /** 下拉刷新：仅主页页签开启；由页面控制刷新状态，列表只负责手势与指示器。 */
+  @Param pullRefresh: boolean = false;
+  @Param refreshing: boolean = false;
+  @Event onRefresh: () => void = () => {
+  };
   @BuilderParam header: () => void = emptyHeader;
   @BuilderParam footer: () => void = emptyHeader;
   @Event onPlay: (index: number) => void = (_i: number) => {
@@ -152,110 +157,16 @@ export struct SongListPage {
 
   build() {
     Stack({ alignContent: Alignment.BottomEnd }) {
-      List({
-        scroller: this.scroller,
-        space: 0,
-      }) {
-        ListItem() {
-          Column().width('100%').height(this.topPadding)
+      if (this.pullRefresh) {
+        Refresh({ refreshing: this.refreshing }) {
+          this.songList()
         }
-
-        ListItem() {
-          Column({ space: 0 }) {
-            this.header()
-          }
-          .width('100%')
-        }
-
-        if (this.tracks.length === 0 && this.showEmptyState) {
-          ListItem() {
-            Column({ space: 0 }) {
-              InkText({ text: '—', style: Typo.displayMedium, color: withAlpha(Theme.ink.inkMuted, 0.5) })
-              Row().height(10)
-              InkText({ text: this.emptyTitle, style: Typo.titleMedium, color: Theme.ink.inkSoft })
-              if (this.emptySubtitle.length > 0) {
-                Row().height(6)
-                InkText({
-                  text: this.emptySubtitle,
-                  style: Typo.bodySmall,
-                  color: Theme.ink.inkMuted,
-                  alignTo: TextAlign.Center,
-                })
-              }
-            }
-            .width('100%')
-            .alignItems(HorizontalAlign.Center)
-            .padding({ top: 40, bottom: 40 })
-          }
-        } else if (this.reorder !== undefined) {
-          LazyForEach(this.source, (item: Track, index?: number) => {
-            this.trackItem(item, index !== undefined ? index : 0)
-          }, (item: Track) => item.id.toString())
-            .onMove((from: number, to: number): void => {
-              this.source.move(from, to);
-            }, {
-              onDrop: (_index: number): void => {
-                setTimeout((): void => {
-                  const reorder = this.reorder;
-                  if (reorder === undefined || !this.source.moved) {
-                    return;
-                  }
-                  this.source.moved = false;
-                  const snapshot = this.source.snapshot();
-                  reorder.onCommit(snapshot);
-                }, 350);
-              },
-            })
-        } else {
-          LazyForEach(this.source, (item: Track, index?: number) => {
-            this.trackItem(item, index !== undefined ? index : 0)
-          }, (item: Track) => item.id.toString())
-        }
-
-        ListItem() {
-          this.footer()
-        }
-
-        if (this.pagingEnabled) {
-          ListItem() {
-            Column() {
-              if (this.loadingMore) {
-                TinySpinner({ color: Theme.ink.accent, boxSize: 16 })
-              } else if (!this.hasMore && this.tracks.length > 0) {
-                InkText({
-                  text: L10n.fmt('fmt_loaded_all_songs', [this.tracks.length]),
-                  style: Typo.labelSmall,
-                  color: withAlpha(Theme.ink.inkMuted, 0.7),
-                })
-              }
-            }
-            .width('100%')
-            .height(56)
-            .justifyContent(FlexAlign.Center)
-            .alignItems(HorizontalAlign.Center)
-          }
-        }
-
-        ListItem() {
-          Column().width('100%')
-            .height((this.selectionMode ? 108 : this.bottomPadding) +
-              (Player.state.track !== null ? AppNav.floatClearance : 0))
-            .animation({ duration: 200, curve: Curve.FastOutSlowIn })
-        }
+        .onRefreshing(() => this.onRefresh())
+        .width('100%')
+        .height('100%')
+      } else {
+        this.songList()
       }
-      .width('100%')
-      .height('100%')
-      .scrollBar(BarState.Off)
-      .onScrollIndex((first: number, last: number) => {
-        this.visibleRange = [first, last];
-        if (this.pagingEnabled && this.hasMore && !this.loadingMore &&
-          last >= this.leadingItemCount + this.tracks.length - 3) {
-          this.onLoadMore();
-        }
-      })
-      .onDidScroll((_offset: number, _state: ScrollState): void => {
-        this.onScrollOffset(this.scroller.currentOffset().yOffset);
-      })
 
       if (this.showLocate && !this.selectionMode &&
         this.currentIndex() >= 0 && !this.isCurrentVisible()) {
@@ -281,6 +192,114 @@ export struct SongListPage {
     }
     .width('100%')
     .height('100%')
+  }
+
+  @Builder
+  private songList() {
+    List({
+      scroller: this.scroller,
+      space: 0,
+    }) {
+      ListItem() {
+        Column().width('100%').height(this.topPadding)
+      }
+
+      ListItem() {
+        Column({ space: 0 }) {
+          this.header()
+        }
+        .width('100%')
+      }
+
+      if (this.tracks.length === 0 && this.showEmptyState) {
+        ListItem() {
+          Column({ space: 0 }) {
+            InkText({ text: '—', style: Typo.displayMedium, color: withAlpha(Theme.ink.inkMuted, 0.5) })
+            Row().height(10)
+            InkText({ text: this.emptyTitle, style: Typo.titleMedium, color: Theme.ink.inkSoft })
+            if (this.emptySubtitle.length > 0) {
+              Row().height(6)
+              InkText({
+                text: this.emptySubtitle,
+                style: Typo.bodySmall,
+                color: Theme.ink.inkMuted,
+                alignTo: TextAlign.Center,
+              })
+            }
+          }
+          .width('100%')
+          .alignItems(HorizontalAlign.Center)
+          .padding({ top: 40, bottom: 40 })
+        }
+      } else if (this.reorder !== undefined) {
+        LazyForEach(this.source, (item: Track, index?: number) => {
+          this.trackItem(item, index !== undefined ? index : 0)
+        }, (item: Track) => item.id.toString())
+          .onMove((from: number, to: number): void => {
+            this.source.move(from, to);
+          }, {
+            onDrop: (_index: number): void => {
+              setTimeout((): void => {
+                const reorder = this.reorder;
+                if (reorder === undefined || !this.source.moved) {
+                  return;
+                }
+                this.source.moved = false;
+                const snapshot = this.source.snapshot();
+                reorder.onCommit(snapshot);
+              }, 350);
+            },
+          })
+      } else {
+        LazyForEach(this.source, (item: Track, index?: number) => {
+          this.trackItem(item, index !== undefined ? index : 0)
+        }, (item: Track) => item.id.toString())
+      }
+
+      ListItem() {
+        this.footer()
+      }
+
+      if (this.pagingEnabled) {
+        ListItem() {
+          Column() {
+            if (this.loadingMore) {
+              TinySpinner({ color: Theme.ink.accent, boxSize: 16 })
+            } else if (!this.hasMore && this.tracks.length > 0) {
+              InkText({
+                text: L10n.fmt('fmt_loaded_all_songs', [this.tracks.length]),
+                style: Typo.labelSmall,
+                color: withAlpha(Theme.ink.inkMuted, 0.7),
+              })
+            }
+          }
+          .width('100%')
+          .height(56)
+          .justifyContent(FlexAlign.Center)
+          .alignItems(HorizontalAlign.Center)
+        }
+      }
+
+      ListItem() {
+        Column().width('100%')
+          .height((this.selectionMode ? 108 : this.bottomPadding) +
+            (Player.state.track !== null ? AppNav.floatClearance : 0))
+          .animation({ duration: 200, curve: Curve.FastOutSlowIn })
+      }
+    }
+    .width('100%')
+    .height('100%')
+    .scrollBar(BarState.Off)
+    .onScrollIndex((first: number, last: number) => {
+      this.visibleRange = [first, last];
+      if (this.pagingEnabled && this.hasMore && !this.loadingMore &&
+        last >= this.leadingItemCount + this.tracks.length - 3) {
+        this.onLoadMore();
+      }
+    })
+    .onDidScroll((_offset: number, _state: ScrollState): void => {
+      this.onScrollOffset(this.scroller.currentOffset().yOffset);
+    })
   }
 
   @Builder

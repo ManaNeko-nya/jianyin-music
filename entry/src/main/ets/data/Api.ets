@@ -68,6 +68,26 @@ export class ApiClient {
     return (data instanceof Object && !(data instanceof Array)) ? data as JObj : {} as JObj;
   }
 
+  /** multipart 上传单个文件；401 时与普通请求一样刷新一次令牌。 */
+  async uploadFile(path: string, params: Map<string, string>, fieldName: string, fileName: string,
+    contentType: string, data: ArrayBuffer): Promise<JObj> {
+    const form: http.MultiFormData[] = [{
+      name: fieldName,
+      contentType: contentType,
+      remoteFileName: fileName,
+      data: data,
+    }];
+    const url = this.buildUrl(path, params);
+    const tokenUsed = Session.accessToken;
+    let response = await this.executeMultipart(url, tokenUsed, form);
+    if (response.status === 401 && Session.refreshToken.length > 0) {
+      await this.refreshAccessToken(tokenUsed);
+      response = await this.executeMultipart(url, Session.accessToken, form);
+    }
+    const parsed = this.parse(response, true);
+    return (parsed instanceof Object && !(parsed instanceof Array)) ? parsed as JObj : {} as JObj;
+  }
+
   async login(account: string, password: string): Promise<LoginResult> {
     const body: Record<string, Object> = {
       'account': account,
@@ -237,6 +257,38 @@ export class ApiClient {
       if (body !== null) {
         options.extraData = JSON.stringify(body);
       }
+      const resp = await client.request(url, options);
+      const text = typeof resp.result === 'string' ? resp.result as string : '';
+      return new RawResponse(resp.responseCode, text);
+    } catch (error) {
+      AppDns.onRequestFailed(error);
+      throw new ApiException(0, `无法连接 ${hostOf(url)}：${errText(error, '网络错误')}`);
+    } finally {
+      client.destroy();
+    }
+  }
+
+  private async executeMultipart(url: string, token: string,
+    form: http.MultiFormData[]): Promise<RawResponse> {
+    await AppDns.ensure(Session.baseUrl);
+    const client = http.createHttp();
+    try {
+      const header: Record<string, string> = {
+        'Accept': 'application/json',
+      };
+      if (token.length > 0) {
+        header['Authorization'] = `Bearer ${token}`;
+      }
+      const options: http.HttpRequestOptions = {
+        method: http.RequestMethod.POST,
+        header: header,
+        expectDataType: http.HttpDataType.STRING,
+        connectTimeout: 15000,
+        readTimeout: 120000,
+        usingCache: false,
+        multiFormDataList: form,
+      };
+      AppDns.applyTo(options);
       const resp = await client.request(url, options);
       const text = typeof resp.result === 'string' ? resp.result as string : '';
       return new RawResponse(resp.responseCode, text);

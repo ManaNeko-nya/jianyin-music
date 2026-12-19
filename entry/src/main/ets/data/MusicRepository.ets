@@ -1,7 +1,7 @@
 import { Session, User } from './Session';
 import {
   Album, AlbumDetail, ArtistDetail, CommentsPage, HomeData, PageData, Playlist,
-  PlaylistDetail, SearchResults, Track,
+  PlaylistDetail, ProfileStats, SearchResults, Track,
 } from './Models';
 import { JianYinProvider } from './JianYinProvider';
 import { SubsonicProvider } from './SubsonicProvider';
@@ -152,6 +152,26 @@ class MusicRepositoryFacade {
 
   logout(): Promise<void> {
     return this.active().logout();
+  }
+
+  updateNickname(nickname: string): Promise<User> {
+    return this.active().updateNickname(nickname);
+  }
+
+  updateAvatar(avatarUrl: string): Promise<User> {
+    return this.active().updateAvatar(avatarUrl);
+  }
+
+  uploadAvatar(data: ArrayBuffer, fileName: string, contentType: string): Promise<string> {
+    return this.active().uploadAvatar(data, fileName, contentType);
+  }
+
+  changePassword(oldPassword: string, newPassword: string): Promise<void> {
+    return this.active().changePassword(oldPassword, newPassword);
+  }
+
+  profileStats(): Promise<ProfileStats> {
+    return this.active().profileStats();
   }
 }
 

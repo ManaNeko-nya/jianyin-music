@@ -1,6 +1,6 @@
 import {
   Album, AlbumDetail, ArtistDetail, CommentsPage, HomeData, PageData, Playlist,
-  PlaylistDetail, SearchResults, Track,
+  PlaylistDetail, ProfileStats, SearchResults, Track,
 } from './Models';
 import { User } from './Session';
 import { ProviderCapabilities, ProviderKind } from './ProviderTypes';
@@ -37,4 +37,11 @@ export interface MusicProvider {
   guest(baseUrl: string): Promise<void>;
   register(baseUrl: string, username: string, password: string, nickname: string): Promise<User | null>;
   logout(): Promise<void>;
+
+  /** 账户资料：昵称、头像地址、修改密码、头像上传与「我的」页统计。 */
+  updateNickname(nickname: string): Promise<User>;
+  updateAvatar(avatarUrl: string): Promise<User>;
+  uploadAvatar(data: ArrayBuffer, fileName: string, contentType: string): Promise<string>;
+  changePassword(oldPassword: string, newPassword: string): Promise<void>;
+  profileStats(): Promise<ProfileStats>;
 }

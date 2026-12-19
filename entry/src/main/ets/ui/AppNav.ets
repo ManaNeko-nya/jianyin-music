@@ -99,6 +99,28 @@ export class AppNavStore {
     this.push('settings/about');
   }
 
+  /** 设置主入口（网络、主题、开源协议、关于）。 */
+  openSettings(): void {
+    this.push('settings');
+  }
+
+  openNetworkSettings(): void {
+    this.push('settings/network');
+  }
+
+  openThemeSettings(): void {
+    this.push('settings/theme');
+  }
+
+  openLicenses(): void {
+    this.push('settings/licenses');
+  }
+
+  /** 「我的」页顶部账户卡片：账户资料与安全设置。 */
+  openAccount(): void {
+    this.push('account');
+  }
+
   /** 未登录时点「去登录」跳到我的页签。 */
   openProfileTab(): void {
     this.selectTab('profile');
