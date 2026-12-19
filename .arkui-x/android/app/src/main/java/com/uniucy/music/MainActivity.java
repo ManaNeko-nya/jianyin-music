@@ -97,7 +97,7 @@ public class MainActivity extends StageActivity {
         if (requestCode != REQ_PICK_IMAGE) {
             return;
         }
-        Uri uri = resultCode == RESULT_OK && data != null ? data.getData() : null;
+        Uri uri = resultCode == android.app.Activity.RESULT_OK && data != null ? data.getData() : null;
         if (uri == null) {
             finishPick("", "", "");
             return;
