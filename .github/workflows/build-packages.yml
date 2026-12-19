@@ -52,7 +52,7 @@ jobs:
           $ErrorActionPreference = 'Stop'
           $workspace = $env:GITHUB_WORKSPACE
 
-          # local.properties、签名配置都被 .gitignore 排除，检出后需要从本机仓库目录补齐
+          # local.properties and signing configs are gitignored; copy them from the local project dir
           $copies = @(
             @{ Path = 'local.properties'; Required = $true },
             @{ Path = '.arkui-x\android\local.properties'; Required = $true },
@@ -64,32 +64,32 @@ jobs:
             $from = Join-Path $env:LOCAL_CONFIG_DIR $item.Path
             if (-not (Test-Path -LiteralPath $from)) {
               if ($item.Required) {
-                throw "缺少 $from；请在本机准备好该文件，或用仓库变量 LOCAL_CONFIG_DIR 指向含该文件的项目目录"
+                throw "missing required file: $from (prepare it locally or point LOCAL_CONFIG_DIR at the project folder)"
               }
-              Write-Host "跳过不存在的 $from"
+              Write-Host "skip missing $from"
               continue
             }
             $to = Join-Path $workspace $item.Path
             New-Item -ItemType Directory -Force -Path (Split-Path -Parent $to) | Out-Null
             Copy-Item -LiteralPath $from -Destination $to -Force
-            Write-Host "已同步 $($item.Path)"
+            Write-Host "copied $($item.Path)"
           }
 
           if (-not (Test-Path -LiteralPath (Join-Path $workspace 'build-profile.json5'))) {
             Copy-Item -LiteralPath (Join-Path $workspace 'build-profile.example.json5') -Destination (Join-Path $workspace 'build-profile.json5')
-            Write-Host '未找到本机 build-profile.json5，改用示例配置，产物为未签名包'
+            Write-Host 'no local build-profile.json5, using the example (unsigned output)'
           }
 
           $ace = Join-Path $env:ARKUIX_SDK_HOME 'toolchains\ace_tools\lib\ace_tools.js'
           if (-not (Test-Path -LiteralPath $ace)) {
-            throw "找不到 $ace；请用仓库变量 ARKUIX_SDK_HOME 指定 ArkUI-X SDK 根目录"
+            throw "ace_tools.js not found: $ace (set the ARKUIX_SDK_HOME variable)"
           }
 
-          # runner 服务的 PATH 与登录用户不同，优先用 DevEco 自带的 node，其次退回系统 node
+          # the runner service has a different PATH: prefer DevEco's bundled node, then fall back to system node
           $devecoNode = Join-Path $env:DEVECO_HOME 'tools\node\node.exe'
           $node = if (Test-Path -LiteralPath $devecoNode) { $devecoNode } else { 'node' }
 
-          # 不用 Out-File，避免 Windows PowerShell 写入 BOM 导致 runner 解析失败
+          # write UTF-8 without BOM: Out-File would add a BOM that breaks the runner parser
           function Set-RunnerEnv([string]$name, [string]$value) {
             [System.IO.File]::AppendAllText($env:GITHUB_ENV, "$name=$value`n", (New-Object System.Text.UTF8Encoding($false)))
           }
@@ -105,7 +105,7 @@ jobs:
           $ErrorActionPreference = 'Stop'
           $flag = if ($env:BUILD_MODE -eq 'debug') { '--debug' } else { '--release' }
           & $env:NODE_EXE $env:ACE_TOOLS build hap $flag
-          if ($LASTEXITCODE -ne 0) { throw "HAP 编译失败，退出码 $LASTEXITCODE" }
+          if ($LASTEXITCODE -ne 0) { throw "HAP build failed with exit code $LASTEXITCODE" }
 
       - name: 编译 Android APK
         shell: powershell
@@ -113,7 +113,7 @@ jobs:
           $ErrorActionPreference = 'Stop'
           $flag = if ($env:BUILD_MODE -eq 'debug') { '--debug' } else { '--release' }
           & $env:NODE_EXE $env:ACE_TOOLS build apk $flag
-          if ($LASTEXITCODE -ne 0) { throw "APK 编译失败，退出码 $LASTEXITCODE" }
+          if ($LASTEXITCODE -ne 0) { throw "APK build failed with exit code $LASTEXITCODE" }
 
       - name: 校验产物
         shell: powershell
@@ -123,11 +123,11 @@ jobs:
           $apkDir = Join-Path $env:GITHUB_WORKSPACE '.arkui-x\android\app\build\outputs\apk'
           $hap = @(Get-ChildItem -Path $hapDir -Filter *.hap -ErrorAction SilentlyContinue)
           $apk = @(Get-ChildItem -Path $apkDir -Filter *.apk -Recurse -ErrorAction SilentlyContinue)
-          if ($hap.Count -eq 0) { throw "未找到 HAP：$hapDir" }
-          if ($apk.Count -eq 0) { throw "未找到 APK：$apkDir" }
+          if ($hap.Count -eq 0) { throw "no HAP found in $hapDir" }
+          if ($apk.Count -eq 0) { throw "no APK found in $apkDir" }
           $files = $hap + $apk
 
-          $lines = @('| 产物 | 大小 |', '| --- | --- |')
+          $lines = @('| Artifact | Size |', '| --- | --- |')
           foreach ($f in $files) {
             $size = [math]::Round($f.Length / 1MB, 2)
             $lines += "| $($f.FullName.Substring($env:GITHUB_WORKSPACE.Length + 1)) | $size MB |"
