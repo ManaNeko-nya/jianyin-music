@@ -1,0 +1,141 @@
+name: 构建安装包
+
+# 鸿蒙 HAP 与 Android APK 都依赖 DevEco 的 HarmonyOS SDK 和 ArkUI-X SDK，
+# 这两者无法在 GitHub 托管机器上匿名获取，因此固定在本机自托管 runner 上编译。
+on:
+  workflow_dispatch:
+    inputs:
+      build_mode:
+        description: 构建模式
+        type: choice
+        options:
+          - release
+          - debug
+        default: release
+
+permissions:
+  contents: read
+
+# 同一台 runner 上的 hvigor / Gradle 共用 build 目录，禁止并发构建
+concurrency:
+  group: build-packages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: 编译鸿蒙与安卓
+    runs-on: [self-hosted, Windows, X64]
+    timeout-minutes: 90
+    env:
+      BUILD_MODE: ${{ inputs.build_mode || 'release' }}
+      # 以下是本机工具链位置，换机器时改仓库 Settings → Variables 即可，不必改文件
+      ARKUIX_SDK_HOME: ${{ vars.ARKUIX_SDK_HOME || 'C:\Users\Administrator\AppData\Local\ArkUI-X\Sdk\26.0.0' }}
+      DEVECO_HOME: ${{ vars.DEVECO_HOME || 'D:\App\deveco\DevEco Studio' }}
+      # 本机仓库目录：用于补齐被 .gitignore 排除的 SDK 路径与签名配置
+      LOCAL_CONFIG_DIR: ${{ vars.LOCAL_CONFIG_DIR || 'D:\projects\harmoney\music' }}
+
+    steps:
+      - name: 检出源码
+        uses: actions/checkout@v4
+        with:
+          # 保留 build 目录与 oh_modules，让 hvigor、Gradle 走增量缓存
+          clean: false
+          fetch-depth: 1
+
+      - name: 准备本机 SDK 与签名配置
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $workspace = $env:GITHUB_WORKSPACE
+
+          # local.properties、签名配置都被 .gitignore 排除，检出后需要从本机仓库目录补齐
+          $copies = @(
+            @{ Path = 'local.properties'; Required = $true },
+            @{ Path = '.arkui-x\android\local.properties'; Required = $true },
+            @{ Path = 'build-profile.json5'; Required = $false },
+            @{ Path = '.arkui-x\android\keystore.properties'; Required = $false }
+          )
+
+          foreach ($item in $copies) {
+            $from = Join-Path $env:LOCAL_CONFIG_DIR $item.Path
+            if (-not (Test-Path -LiteralPath $from)) {
+              if ($item.Required) {
+                throw "缺少 $from；请在本机准备好该文件，或用仓库变量 LOCAL_CONFIG_DIR 指向含该文件的项目目录"
+              }
+              Write-Host "跳过不存在的 $from"
+              continue
+            }
+            $to = Join-Path $workspace $item.Path
+            New-Item -ItemType Directory -Force -Path (Split-Path -Parent $to) | Out-Null
+            Copy-Item -LiteralPath $from -Destination $to -Force
+            Write-Host "已同步 $($item.Path)"
+          }
+
+          if (-not (Test-Path -LiteralPath (Join-Path $workspace 'build-profile.json5'))) {
+            Copy-Item -LiteralPath (Join-Path $workspace 'build-profile.example.json5') -Destination (Join-Path $workspace 'build-profile.json5')
+            Write-Host '未找到本机 build-profile.json5，改用示例配置，产物为未签名包'
+          }
+
+          $ace = Join-Path $env:ARKUIX_SDK_HOME 'toolchains\ace_tools\lib\ace_tools.js'
+          if (-not (Test-Path -LiteralPath $ace)) {
+            throw "找不到 $ace；请用仓库变量 ARKUIX_SDK_HOME 指定 ArkUI-X SDK 根目录"
+          }
+
+          # runner 服务的 PATH 与登录用户不同，优先用 DevEco 自带的 node，其次退回系统 node
+          $devecoNode = Join-Path $env:DEVECO_HOME 'tools\node\node.exe'
+          $node = if (Test-Path -LiteralPath $devecoNode) { $devecoNode } else { 'node' }
+
+          # 不用 Out-File，避免 Windows PowerShell 写入 BOM 导致 runner 解析失败
+          function Set-RunnerEnv([string]$name, [string]$value) {
+            [System.IO.File]::AppendAllText($env:GITHUB_ENV, "$name=$value`n", (New-Object System.Text.UTF8Encoding($false)))
+          }
+          Set-RunnerEnv 'NODE_EXE' $node
+          Set-RunnerEnv 'ACE_TOOLS' $ace
+          Set-RunnerEnv 'JAVA_HOME' (Join-Path $env:DEVECO_HOME 'jbr')
+          Set-RunnerEnv 'DEVECO_SDK_HOME' (Join-Path $env:DEVECO_HOME 'sdk')
+          Write-Host "node: $node"
+
+      - name: 编译鸿蒙 HAP
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $flag = if ($env:BUILD_MODE -eq 'debug') { '--debug' } else { '--release' }
+          & $env:NODE_EXE $env:ACE_TOOLS build hap $flag
+          if ($LASTEXITCODE -ne 0) { throw "HAP 编译失败，退出码 $LASTEXITCODE" }
+
+      - name: 编译 Android APK
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $flag = if ($env:BUILD_MODE -eq 'debug') { '--debug' } else { '--release' }
+          & $env:NODE_EXE $env:ACE_TOOLS build apk $flag
+          if ($LASTEXITCODE -ne 0) { throw "APK 编译失败，退出码 $LASTEXITCODE" }
+
+      - name: 校验产物
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $hapDir = Join-Path $env:GITHUB_WORKSPACE 'entry\build\default\outputs\default'
+          $apkDir = Join-Path $env:GITHUB_WORKSPACE '.arkui-x\android\app\build\outputs\apk'
+          $hap = @(Get-ChildItem -Path $hapDir -Filter *.hap -ErrorAction SilentlyContinue)
+          $apk = @(Get-ChildItem -Path $apkDir -Filter *.apk -Recurse -ErrorAction SilentlyContinue)
+          if ($hap.Count -eq 0) { throw "未找到 HAP：$hapDir" }
+          if ($apk.Count -eq 0) { throw "未找到 APK：$apkDir" }
+          $files = $hap + $apk
+
+          $lines = @('| 产物 | 大小 |', '| --- | --- |')
+          foreach ($f in $files) {
+            $size = [math]::Round($f.Length / 1MB, 2)
+            $lines += "| $($f.FullName.Substring($env:GITHUB_WORKSPACE.Length + 1)) | $size MB |"
+            Write-Host "$($f.FullName) ($size MB)"
+          }
+          $lines | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Encoding utf8 -Append
+
+      - name: 上传产物
+        uses: actions/upload-artifact@v4
+        with:
+          name: jianyin-${{ env.BUILD_MODE }}-${{ github.run_number }}
+          if-no-files-found: error
+          path: |
+            entry/build/default/outputs/default/*.hap
+            .arkui-x/android/app/build/outputs/apk/**/*.apk

@@ -118,6 +118,16 @@ node "$ARKUI_X/toolchains/ace_tools/lib/ace_tools.js" build hap
 
 仓库**不包含**任何签名文件、签名密码、本机路径或 IDE 设置；请自行配置。`build-profile.example.json5` 和 `keystore.properties.example` 只提供结构示例。
 
+### 自动构建（GitHub Actions）
+
+[build-packages.yml](.github/workflows/build-packages.yml) 在**本机自托管 runner** 上编译 HAP 与 APK（HarmonyOS SDK 与 ArkUI-X SDK 无法在 GitHub 托管机器上匿名获取）：
+
+1. 在本机注册 runner（仓库 Settings → Actions → Runners → New self-hosted runner），保留默认标签 `self-hosted` / `Windows` / `X64`；
+2. Actions 页面选「构建安装包」→ Run workflow，选择 release 或 debug；
+3. 运行结束后在该次页面下载 `jianyin-<模式>-<运行号>` 压缩包，内含 HAP 与 APK。
+
+签名与 SDK 路径不进仓库：工作流会自动从本机项目目录复制 `local.properties`、`build-profile.json5`、`.arkui-x/android/local.properties`、`.arkui-x/android/keystore.properties`；路径可用仓库变量 `LOCAL_CONFIG_DIR`、`ARKUIX_SDK_HOME`、`DEVECO_HOME` 覆盖。
+
 ## 相关仓库
 
 - 客户端：<https://github.com/ManaNeko-nya/jianyin-music>
