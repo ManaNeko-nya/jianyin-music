@@ -112,6 +112,10 @@ export class AppNavStore {
     this.push('settings/theme');
   }
 
+  openPlaybackSettings(): void {
+    this.push('settings/playback');
+  }
+
   openLicenses(): void {
     this.push('settings/licenses');
   }

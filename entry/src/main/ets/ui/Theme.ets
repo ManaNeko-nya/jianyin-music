@@ -91,6 +91,21 @@ export function luminance(color: string): number {
   return 0.2126 * srgbToLinear(c[1]) + 0.7152 * srgbToLinear(c[2]) + 0.0722 * srgbToLinear(c[3]);
 }
 
+/** 底色是否偏亮：播放页与小窗据此决定前景用深墨还是白色。 */
+export function isLightColor(color: string): boolean {
+  return luminance(color) > 0.45;
+}
+
+/** 在给定底色上可读的前景色。 */
+export function inkOn(color: string): string {
+  return isLightColor(color) ? '#FF14161B' : '#FFFFFFFF';
+}
+
+/** 播放器内的错误红：浅色底用深红，深色底用浅红。 */
+export function dangerOn(color: string): string {
+  return isLightColor(color) ? '#FFB3261E' : '#FFFFB4AB';
+}
+
 /** 等价于 Compose lerp(from, to, fraction)。 */
 export function lerpColor(from: string, to: string, fraction: number): string {
   const f = Math.min(Math.max(fraction, 0), 1);
@@ -100,10 +115,19 @@ export function lerpColor(from: string, to: string, fraction: number): string {
     `${toHex2(a[2] + (b[2] - a[2]) * f)}${toHex2(a[3] + (b[3] - a[3]) * f)}`;
 }
 
-/** 等价于 playerBaseColorFor：把封面平均色压暗成播放器底色。 */
+/**
+ * 把封面取色整理成播放器的底色。
+ * 深色封面压暗、浅色封面提亮：白封面不再被压成灰黑底，前景色由 inkOn() 跟着切换。
+ */
 export function playerBaseColorFor(color: string): string {
-  const lightness = Math.min(Math.max((luminance(color) - 0.35) / 0.45, 0), 1);
-  return lerpColor(color, '#FF000000', 0.42 + 0.18 * lightness);
+  const lum = luminance(color);
+  // 阈值取 0.35：粉彩、米白这类封面亮度不高但观感偏浅，也要给浅色底。
+  if (lum > 0.35) {
+    const amount = 0.2 + 0.45 * Math.min(Math.max((lum - 0.35) / 0.65, 0), 1);
+    return lerpColor(color, '#FFFFFFFF', amount);
+  }
+  const depth = Math.min(Math.max((lum - 0.05) / 0.3, 0), 1);
+  return lerpColor(color, '#FF000000', 0.42 + 0.18 * depth);
 }
 
 export const WHITE: string = '#FFFFFFFF';
@@ -154,7 +178,9 @@ export class ThemeController {
   @Trace systemDark: boolean = false;
   @Trace themeMode: ThemeMode = ThemeMode.System;
   private window: window.Window | null = null;
-  private lightBarsCount: number = 0;
+  /** 全屏播放页是否覆盖中，以及它是否为深色底。 */
+  private overlayActive: boolean = false;
+  private overlayDark: boolean = false;
 
   bindWindow(win: window.Window): void {
     this.window = win;
@@ -194,14 +220,25 @@ export class ThemeController {
     this.applySystemBar();
   }
 
-  /** 大图页（专辑/歌单/艺人/播放器）强制白色状态栏内容。 */
-  pushLightBars(): void {
-    this.lightBarsCount++;
+  /**
+   * 覆盖全屏的播放页：底色深时状态栏用白色图标，底色浅时用深色图标。
+   * 播放页打开时它优先于应用主题，关闭后由 clearOverlay() 交还给主题。
+   */
+  setOverlayDark(dark: boolean): void {
+    if (this.overlayActive && this.overlayDark === dark) {
+      return;
+    }
+    this.overlayActive = true;
+    this.overlayDark = dark;
     this.applySystemBar();
   }
 
-  popLightBars(): void {
-    this.lightBarsCount = Math.max(0, this.lightBarsCount - 1);
+  /** 播放页关闭：状态栏图标交还给应用主题决定。 */
+  clearOverlay(): void {
+    if (!this.overlayActive) {
+      return;
+    }
+    this.overlayActive = false;
     this.applySystemBar();
   }
 
@@ -209,9 +246,7 @@ export class ThemeController {
     if (this.window === null) {
       return;
     }
-    const forceLight = this.lightBarsCount > 0;
-    const dark = this.darkTheme;
-    const lightContent = forceLight || dark;
+    const lightContent = this.overlayActive ? this.overlayDark : this.darkTheme;
     // ArkUI-X 在 Android 上的 window 系统栏实现不可靠，改走原生 bridge。
     if (IS_ANDROID) {
       setAndroidSystemBars(lightContent);

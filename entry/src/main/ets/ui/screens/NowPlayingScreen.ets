@@ -2,7 +2,7 @@ import { Session } from '../../data/Session';
 import { CommentItem, Track } from '../../data/Models';
 import { Player, PlayerState } from '../../playback/PlayerEngine';
 import { LyricLine } from '../../data/Lyrics';
-import { Theme, Typo, withAlpha, TRANSPARENT, WHITE, InkPalette } from '../Theme';
+import { Theme, Typo, withAlpha, TRANSPARENT, isLightColor, inkOn, dangerOn } from '../Theme';
 import { IS_ANDROID } from '../../platform/BridgeClient';
 import {
   InkText, Artwork, RoundIconButton, TinySpinner, EqualizerBars, formatDuration,
@@ -59,8 +59,15 @@ export struct NowPlayingScreen {
   private trackId: number = -1;
   private backHandler: () => boolean = (): boolean => false;
 
+  /** 当前封面底色上的前景色：浅底深字，深底白字。 */
+  private ink(): string {
+    return inkOn(this.baseColor);
+  }
+
   private deep(): string {
-    return lerpHex(this.baseColor, '#FF000000', 0.55);
+    return isLightColor(this.baseColor)
+      ? lerpHex(this.baseColor, '#FFFFFFFF', 0.4)
+      : lerpHex(this.baseColor, '#FF000000', 0.55);
   }
 
   /** 当前歌曲（MusicRoot 已保证非空）。 */
@@ -69,7 +76,7 @@ export struct NowPlayingScreen {
   }
 
   aboutToAppear(): void {
-    Theme.pushLightBars();
+    Theme.setOverlayDark(!isLightColor(this.baseColor));
     this.syncTrack();
     this.backHandler = (): boolean => {
       if (this.sheet !== null) {
@@ -87,7 +94,7 @@ export struct NowPlayingScreen {
   }
 
   aboutToDisappear(): void {
-    Theme.popLightBars();
+    Theme.clearOverlay();
     Backs.pop(this.backHandler);
   }
 
@@ -130,12 +137,19 @@ export struct NowPlayingScreen {
     this.syncTrack();
   }
 
+  /** 换歌后底色可能从深变浅，状态栏图标要跟着换。 */
+  @Monitor('baseColor')
+  onBaseColorChanged(): void {
+    Theme.setOverlayDark(!isLightColor(this.baseColor));
+  }
+
   @Builder
   playerContent() {
     Stack({ alignContent: Alignment.TopStart }) {
       Column({ space: 0 }) {
         TopPlayerBar({
           track: this.t(),
+          inkColor: this.ink(),
           onClose: (): void => this.onClose(),
           onMore: (): void => {
             this.sheet = 'more';
@@ -223,12 +237,13 @@ export struct NowPlayingScreen {
           hint: L10n.fmt('fmt_queue_count', [this.state.queue.length]),
           heightFraction: 0.84,
           containerColor: this.deep(),
-          contentColor: WHITE,
-          mutedColor: withAlpha(WHITE, 0.5),
-          closeTint: withAlpha(WHITE, 0.8),
+          contentColor: this.ink(),
+          mutedColor: withAlpha(this.ink(), 0.5),
+          closeTint: withAlpha(this.ink(), 0.8),
         }) {
           QueueList({
             state: this.state,
+            inkColor: this.ink(),
             onPlay: (index: number): void => {
               Player.playAt(index);
               this.sheet = null;
@@ -250,13 +265,15 @@ export struct NowPlayingScreen {
           heightFraction: 0.88,
           sheetHost: true,
           containerColor: this.deep(),
-          contentColor: WHITE,
-          mutedColor: withAlpha(WHITE, 0.5),
-          closeTint: withAlpha(WHITE, 0.8),
+          contentColor: this.ink(),
+          mutedColor: withAlpha(this.ink(), 0.5),
+          closeTint: withAlpha(this.ink(), 0.8),
         }) {
           CommentsPane({
             state: this.extras.comments,
             draft: this.commentDraft,
+            inkColor: this.ink(),
+            danger: dangerOn(this.baseColor),
             onDraftChange: (v: string): void => {
               this.commentDraft = v;
             },
@@ -284,12 +301,13 @@ export struct NowPlayingScreen {
           hint: formatSpeed(this.state.speed),
           heightFraction: 0.52,
           containerColor: this.deep(),
-          contentColor: WHITE,
-          mutedColor: withAlpha(WHITE, 0.5),
-          closeTint: withAlpha(WHITE, 0.8),
+          contentColor: this.ink(),
+          mutedColor: withAlpha(this.ink(), 0.5),
+          closeTint: withAlpha(this.ink(), 0.8),
         }) {
           SpeedPane({
             current: this.state.speed,
+            inkColor: this.ink(),
             onSelect: (value: number): void => {
               Player.setSpeed(value);
             },
@@ -309,13 +327,14 @@ export struct NowPlayingScreen {
           title: '更多',
           heightFraction: 0.64,
           containerColor: this.deep(),
-          contentColor: WHITE,
-          mutedColor: withAlpha(WHITE, 0.5),
-          closeTint: withAlpha(WHITE, 0.8),
+          contentColor: this.ink(),
+          mutedColor: withAlpha(this.ink(), 0.5),
+          closeTint: withAlpha(this.ink(), 0.8),
         }) {
           MorePane({
             track: this.t(),
             state: this.state,
+            inkColor: this.ink(),
             onOpenAlbum: (): void => {
               this.moreSheet.close((): void => {
               });
@@ -386,6 +405,7 @@ export struct NowPlayingScreen {
 @ComponentV2
 struct TopPlayerBar {
   @Param track: Track = new Track(0, 0, '', 0, '', '', '', '', 0, 0, false, 0);
+  @Param inkColor: string = '#FFFFFFFF';
   @Event onClose: () => void = () => {
   };
   @Event onMore: () => void = () => {
@@ -397,6 +417,10 @@ struct TopPlayerBar {
   @Event onCollapseDragEnd: () => void = () => {
   };
 
+  private ink(): string {
+    return this.inkColor;
+  }
+
   private lastPanY: number = 0;
 
   build() {
@@ -405,8 +429,8 @@ struct TopPlayerBar {
         icon: 'chevronDown',
         desc: '收起',
         onTap: (): void => this.onClose(),
-        tint: WHITE,
-        bgColor: withAlpha(WHITE, 0.12),
+        tint: this.ink(),
+        bgColor: withAlpha(this.ink(), 0.12),
         boxSize: 38,
         iconSize: 24,
       })
@@ -415,7 +439,7 @@ struct TopPlayerBar {
         InkText({
           text: this.track.title,
           style: Typo.titleLarge,
-          color: WHITE,
+          color: this.ink(),
           weight: 700,
           lines: 1,
         })
@@ -423,7 +447,7 @@ struct TopPlayerBar {
         InkText({
           text: subtitleOf(this.track),
           style: Typo.bodySmall,
-          color: withAlpha(WHITE, 0.62),
+          color: withAlpha(this.ink(), 0.62),
           lines: 1,
         })
       }
@@ -435,8 +459,8 @@ struct TopPlayerBar {
         icon: 'moreHoriz',
         desc: '更多',
         onTap: (): void => this.onMore(),
-        tint: withAlpha(WHITE, 0.9),
-        bgColor: withAlpha(WHITE, 0.12),
+        tint: withAlpha(this.ink(), 0.9),
+        bgColor: withAlpha(this.ink(), 0.12),
         boxSize: 38,
         iconSize: 22,
       })
@@ -479,6 +503,10 @@ struct CoverPage {
   @Event onCollapseDragEnd: () => void = () => {
   };
 
+  private ink(): string {
+    return inkOn(this.base);
+  }
+
   private lastPanY: number = 0;
 
   build() {
@@ -498,8 +526,9 @@ struct CoverPage {
           colors: [
             [this.base, 0],
             [withAlpha(this.base, 0.72), 0.16],
-            [TRANSPARENT, 0.32],
-            [TRANSPARENT, 0.62],
+            // 透明端必须用底色自身降 alpha：透明黑会在浅色底上插值出一条灰带。
+            [withAlpha(this.base, 0), 0.32],
+            [withAlpha(this.base, 0), 0.62],
             [withAlpha(this.base, 0.72), 0.82],
             [this.base, 1],
           ],
@@ -511,7 +540,7 @@ struct CoverPage {
             InkText({
               text: this.currentLine,
               style: Typo.titleMedium,
-              color: withAlpha(WHITE, 0.92),
+              color: withAlpha(this.ink(), 0.92),
               alignTo: TextAlign.Center,
               lines: 2,
             })
@@ -519,7 +548,7 @@ struct CoverPage {
               InkText({
                 text: this.currentTranslation,
                 style: Typo.bodyCompact,
-                color: withAlpha(WHITE, 0.62),
+                color: withAlpha(this.ink(), 0.62),
                 alignTo: TextAlign.Center,
                 lines: 2,
               })
@@ -533,7 +562,7 @@ struct CoverPage {
           InkText({
             text: '左右滑动查看歌词',
             style: Typo.labelMedium,
-            color: withAlpha(WHITE, 0.45),
+            color: withAlpha(this.ink(), 0.45),
           })
         }
       }
@@ -570,6 +599,11 @@ struct LyricPage {
   @Event onSeek: (ms: number) => void = (_ms: number) => {
   };
   private scroller: Scroller = new Scroller();
+
+  private ink(): string {
+    return inkOn(this.base);
+  }
+
   private userScrolling: boolean = false;
   /**
    * 当前高亮行：只在"换行"时更新。
@@ -621,17 +655,18 @@ struct LyricPage {
   build() {
     Stack({ alignContent: Alignment.Center }) {
       if (this.isLoading()) {
-        TinySpinner({ color: withAlpha(WHITE, 0.8), boxSize: 22 })
+        TinySpinner({ color: withAlpha(this.ink(), 0.8), boxSize: 22 })
       } else if (this.hasError()) {
         LyricMessage({
           title: '歌词加载失败',
           subtitle: this.extras.lyrics.error,
+          inkColor: this.ink(),
         })
       } else if (this.lyricLines().length === 0 && this.extras.lyrics.loaded &&
         this.extras.lyrics.trackId === this.track.id) {
-        LyricMessage({ title: '暂无歌词', subtitle: '这首歌还没有上传 LRC 歌词' })
+        LyricMessage({ title: '暂无歌词', subtitle: '这首歌还没有上传 LRC 歌词', inkColor: this.ink() })
       } else if (this.lyricLines().length === 0) {
-        TinySpinner({ color: withAlpha(WHITE, 0.6), boxSize: 20 })
+        TinySpinner({ color: withAlpha(this.ink(), 0.6), boxSize: 20 })
       } else {
         List({ scroller: this.scroller, space: 0 }) {
           ListItem() {
@@ -643,7 +678,7 @@ struct LyricPage {
                 InkText({
                   text: line.text,
                   style: index === this.activeLine ? Typo.titleLarge : Typo.bodyMedium,
-                  color: index === this.activeLine ? WHITE : withAlpha(WHITE, 0.45),
+                  color: index === this.activeLine ? this.ink() : withAlpha(this.ink(), 0.45),
                   weight: index === this.activeLine ? 700 : 400,
                   lines: 3,
                 })
@@ -653,7 +688,7 @@ struct LyricPage {
                   InkText({
                     text: line.translation,
                     style: Typo.bodyCompact,
-                    color: index === this.activeLine ? withAlpha(WHITE, 0.7) : withAlpha(WHITE, 0.32),
+                    color: index === this.activeLine ? withAlpha(this.ink(), 0.7) : withAlpha(this.ink(), 0.32),
                     weight: 400,
                     lines: 2,
                   })
@@ -724,12 +759,17 @@ struct LyricPage {
 struct LyricMessage {
   @Param title: string = '';
   @Param subtitle: string = '';
+  @Param inkColor: string = '#FFFFFFFF';
+
+  private ink(): string {
+    return this.inkColor;
+  }
 
   build() {
     Column({ space: 0 }) {
-      InkText({ text: this.title, style: Typo.titleMedium, color: withAlpha(WHITE, 0.82) })
+      InkText({ text: this.title, style: Typo.titleMedium, color: withAlpha(this.ink(), 0.82) })
       Row().height(6)
-      InkText({ text: this.subtitle, style: Typo.bodySmall, color: withAlpha(WHITE, 0.45) })
+      InkText({ text: this.subtitle, style: Typo.bodySmall, color: withAlpha(this.ink(), 0.45) })
     }
     .alignItems(HorizontalAlign.Center)
   }
@@ -756,12 +796,17 @@ struct ControlBlock {
   @Event onDragFinished: (ms: number) => void = (_ms: number) => {
   };
 
+  private ink(): string {
+    return inkOn(this.base);
+  }
+
   build() {
     Column({ space: 0 }) {
       Row().height(10)
       PlayerSeekBar({
         positionMs: this.dragMs >= 0 ? this.dragMs : this.state.positionMs,
         durationMs: this.state.durationMs,
+        inkColor: this.ink(),
         onDrag: (ms: number): void => this.onDrag(ms),
         onFinished: (ms: number): void => this.onDragFinished(ms),
       })
@@ -769,13 +814,13 @@ struct ControlBlock {
         InkText({
           text: formatDuration(this.dragMs >= 0 ? this.dragMs : this.state.positionMs),
           style: Typo.labelMedium,
-          color: withAlpha(WHITE, 0.55),
+          color: withAlpha(this.ink(), 0.55),
         })
         Blank()
         InkText({
           text: formatDuration(this.state.durationMs),
           style: Typo.labelMedium,
-          color: withAlpha(WHITE, 0.55),
+          color: withAlpha(this.ink(), 0.55),
         })
       }
       .width('100%')
@@ -787,13 +832,14 @@ struct ControlBlock {
           icon: 'previous',
           desc: '上一首',
           onTap: (): void => Player.previous(),
-          tint: withAlpha(WHITE, 0.92),
+          tint: withAlpha(this.ink(), 0.92),
           boxSize: 44,
           iconSize: 26,
         })
         Row().width(34).height(1)
         CenterPlayButton({
           isPlaying: this.state.isPlaying,
+          inkColor: this.ink(),
           onTap: (): void => Player.toggle(),
         })
         Row().width(34).height(1)
@@ -801,7 +847,7 @@ struct ControlBlock {
           icon: 'next',
           desc: '下一首',
           onTap: (): void => Player.next(),
-          tint: withAlpha(WHITE, 0.92),
+          tint: withAlpha(this.ink(), 0.92),
           boxSize: 44,
           iconSize: 26,
         })
@@ -816,6 +862,7 @@ struct ControlBlock {
           icon: 'lyrics',
           label: '歌词',
           active: this.lyricActive,
+          inkColor: this.ink(),
           onTap: (): void => this.onToggleLyrics(),
         })
           .layoutWeight(1)
@@ -823,6 +870,7 @@ struct ControlBlock {
           PlayerAction({
             icon: 'chat',
             label: '评论',
+            inkColor: this.ink(),
             onTap: (): void => this.onOpenComments(),
           })
             .layoutWeight(1)
@@ -830,18 +878,21 @@ struct ControlBlock {
         PlayerAction({
           icon: 'queue',
           label: '列表',
+          inkColor: this.ink(),
           onTap: (): void => this.onOpenQueue(),
         })
           .layoutWeight(1)
         PlayerAction({
           icon: 'speed',
           label: formatSpeed(this.state.speed),
+          inkColor: this.ink(),
           onTap: (): void => this.onOpenSpeed(),
         })
           .layoutWeight(1)
         PlayerAction({
           icon: playModeIcon(this.state.playMode),
           label: playModeLabel(this.state.playMode),
+          inkColor: this.ink(),
           onTap: (): void => Player.cyclePlayMode(),
         })
           .layoutWeight(1)
@@ -862,21 +913,26 @@ struct PlayerAction {
   @Param icon: string = 'musicNote';
   @Param label: string = '';
   @Param active: boolean = false;
+  @Param inkColor: string = '#FFFFFFFF';
   @Event onTap: () => void = () => {
   };
+
+  private ink(): string {
+    return this.inkColor;
+  }
 
   build() {
     Column({ space: 0 }) {
       InkGlyph({
         name: this.icon as IconName,
         boxSize: 21,
-        color: this.active ? WHITE : withAlpha(WHITE, 0.58),
+        color: this.active ? this.ink() : withAlpha(this.ink(), 0.58),
       })
       Row().height(4)
       InkText({
         text: this.label,
         style: Typo.labelSmall,
-        color: this.active ? WHITE : withAlpha(WHITE, 0.58),
+        color: this.active ? this.ink() : withAlpha(this.ink(), 0.58),
       })
     }
     .width('100%')
@@ -890,23 +946,28 @@ struct PlayerAction {
 @ComponentV2
 struct CenterPlayButton {
   @Param isPlaying: boolean = false;
+  @Param inkColor: string = '#FFFFFFFF';
   @Event onTap: () => void = () => {
   };
   @Local pressed: boolean = false;
+
+  private ink(): string {
+    return this.inkColor;
+  }
 
   build() {
     Stack({ alignContent: Alignment.Center }) {
       InkGlyph({
         name: this.isPlaying ? 'pause' : 'play',
         boxSize: 34,
-        color: WHITE,
+        color: this.ink(),
       })
     }
     .width(72)
     .height(72)
     .borderRadius(36)
-    .border({ width: 1, color: withAlpha(WHITE, 0.18) })
-    .backgroundColor(withAlpha(WHITE, 0.14))
+    .border({ width: 1, color: withAlpha(this.ink(), 0.18) })
+    .backgroundColor(withAlpha(this.ink(), 0.14))
     .scale({
       x: this.pressed ? 0.93 : 1,
       y: this.pressed ? 0.93 : 1,
@@ -929,11 +990,16 @@ struct CenterPlayButton {
 struct PlayerSeekBar {
   @Param positionMs: number = 0;
   @Param durationMs: number = 0;
+  @Param inkColor: string = '#FFFFFFFF';
   @Event onDrag: (ms: number) => void = (_ms: number) => {
   };
   @Event onFinished: (ms: number) => void = (_ms: number) => {
   };
   @Local private trackWidth: number = 0;
+
+  private ink(): string {
+    return this.inkColor;
+  }
 
   private fraction(): number {
     const duration = Math.max(this.durationMs, 1);
@@ -946,17 +1012,17 @@ struct PlayerSeekBar {
         .width('100%')
         .height(2)
         .borderRadius(1)
-        .backgroundColor(withAlpha(WHITE, 0.22))
+        .backgroundColor(withAlpha(this.ink(), 0.22))
       Column()
         .width(`${this.fraction() * 100}%`)
         .height(2)
         .borderRadius(1)
-        .backgroundColor(withAlpha(WHITE, 0.92))
+        .backgroundColor(withAlpha(this.ink(), 0.92))
       Column()
         .width(11)
         .height(11)
         .borderRadius(5.5)
-        .backgroundColor(WHITE)
+        .backgroundColor(this.ink())
         .markAnchor({ x: '50%', y: '50%' })
         .position({
           x: `${this.fraction() * 100}%`,
@@ -992,8 +1058,13 @@ struct PlayerSeekBar {
 @ComponentV2
 struct QueueList {
   @Param state: PlayerState = new PlayerState();
+  @Param inkColor: string = '#FFFFFFFF';
   @Event onPlay: (index: number) => void = (_i: number) => {
   };
+
+  private ink(): string {
+    return this.inkColor;
+  }
 
   build() {
     List({ space: 0 }) {
@@ -1006,6 +1077,7 @@ struct QueueList {
             track: item,
             index: index !== undefined ? index : 0,
             isCurrent: index === this.state.currentIndex,
+            inkColor: this.ink(),
             onTap: (): void => {
               if (index !== undefined) {
                 this.onPlay(index);
@@ -1030,15 +1102,20 @@ struct QueueTrackRow {
   @Param track: Track = new Track(0, 0, '', 0, '', '', '', '', 0, 0, false, 0);
   @Param index: number = 0;
   @Param isCurrent: boolean = false;
+  @Param inkColor: string = '#FFFFFFFF';
   @Event onTap: () => void = () => {
   };
+
+  private ink(): string {
+    return this.inkColor;
+  }
 
   build() {
     Row({ space: 0 }) {
       InkText({
         text: this.index < 9 ? `0${this.index + 1}` : String(this.index + 1),
         style: Typo.labelSmall,
-        color: this.isCurrent ? withAlpha(WHITE, 0.9) : withAlpha(WHITE, 0.35),
+        color: this.isCurrent ? withAlpha(this.ink(), 0.9) : withAlpha(this.ink(), 0.35),
       })
         .width(27)
       Stack() {
@@ -1051,7 +1128,7 @@ struct QueueTrackRow {
         InkText({
           text: this.track.title,
           style: Typo.titleSmall,
-          color: this.isCurrent ? WHITE : withAlpha(WHITE, 0.9),
+          color: this.isCurrent ? this.ink() : withAlpha(this.ink(), 0.9),
           lines: 1,
           weight: this.isCurrent ? 700 : 500,
         })
@@ -1059,7 +1136,7 @@ struct QueueTrackRow {
         InkText({
           text: this.track.artistLabel.length > 0 ? this.track.artistLabel : '未知艺人',
           style: Typo.bodySmall,
-          color: withAlpha(WHITE, 0.48),
+          color: withAlpha(this.ink(), 0.48),
           lines: 1,
           marquee: true,
           marqueeStep: 2,
@@ -1070,7 +1147,7 @@ struct QueueTrackRow {
       .layoutWeight(1)
 
       if (this.isCurrent) {
-        EqualizerBars({ playing: true, color: withAlpha(WHITE, 0.9) })
+        EqualizerBars({ playing: true, color: withAlpha(this.ink(), 0.9) })
           .width(14)
           .height(16)
         Row().width(8).height(1)
@@ -1078,12 +1155,12 @@ struct QueueTrackRow {
       InkText({
         text: formatDuration(this.track.durationMs),
         style: Typo.labelMedium,
-        color: withAlpha(WHITE, 0.42),
+        color: withAlpha(this.ink(), 0.42),
       })
     }
     .width('100%')
     .alignItems(VerticalAlign.Center)
-    .backgroundColor(this.isCurrent ? withAlpha(WHITE, 0.08) : TRANSPARENT)
+    .backgroundColor(this.isCurrent ? withAlpha(this.ink(), 0.08) : TRANSPARENT)
     .padding({ left: 12, right: 12, top: 8, bottom: 8 })
     .onClick(() => this.onTap())
   }
@@ -1095,6 +1172,8 @@ struct QueueTrackRow {
 struct CommentsPane {
   @Param state: CommentsUiState = new CommentsUiState();
   @Param draft: string = '';
+  @Param inkColor: string = '#FFFFFFFF';
+  @Param danger: string = '#FFFFB4AB';
   @Event onDraftChange: (v: string) => void = (_v: string) => {
   };
   @Event onSend: () => void = () => {
@@ -1104,20 +1183,24 @@ struct CommentsPane {
   @Event onRetry: () => void = () => {
   };
 
+  private ink(): string {
+    return this.inkColor;
+  }
+
   build() {
     Column({ space: 0 }) {
       if (this.state.loading) {
         Stack({ alignContent: Alignment.Center }) {
-          TinySpinner({ color: withAlpha(WHITE, 0.8), boxSize: 22 })
+          TinySpinner({ color: withAlpha(this.ink(), 0.8), boxSize: 22 })
         }
         .width('100%')
         .layoutWeight(1)
       } else if (this.state.error.length > 0 && this.state.items.length === 0) {
         Stack({ alignContent: Alignment.Center }) {
           Column({ space: 0 }) {
-            InkText({ text: this.state.error, style: Typo.bodyMedium, color: withAlpha(WHITE, 0.65) })
+            InkText({ text: this.state.error, style: Typo.bodyMedium, color: withAlpha(this.ink(), 0.65) })
             Row().height(10)
-            InkText({ text: '重试', style: Typo.labelLarge, color: WHITE })
+            InkText({ text: '重试', style: Typo.labelLarge, color: this.ink() })
               .borderRadius(20)
               .padding({ left: 16, right: 16, top: 8, bottom: 8 })
               .onClick(() => this.onRetry())
@@ -1129,12 +1212,12 @@ struct CommentsPane {
       } else if (this.state.items.length === 0) {
         Stack({ alignContent: Alignment.Center }) {
           Column({ space: 0 }) {
-            InkText({ text: '还没有评论', style: Typo.titleMedium, color: withAlpha(WHITE, 0.82) })
+            InkText({ text: '还没有评论', style: Typo.titleMedium, color: withAlpha(this.ink(), 0.82) })
             Row().height(6)
             InkText({
               text: '说说你听完这首歌的感受',
               style: Typo.bodySmall,
-              color: withAlpha(WHITE, 0.45),
+              color: withAlpha(this.ink(), 0.45),
             })
           }
           .alignItems(HorizontalAlign.Center)
@@ -1149,7 +1232,7 @@ struct CommentsPane {
           ForEach(this.state.items, (item: CommentItem) => {
             ListItem() {
               Column() {
-                CommentRow({ comment: item })
+                CommentRow({ comment: item, inkColor: this.ink() })
               }
               .padding({ left: 24, right: 24 })
             }
@@ -1159,7 +1242,7 @@ struct CommentsPane {
               InkText({
                 text: this.state.loadingMore ? '加载中…' : '查看更多评论',
                 style: Typo.labelLarge,
-                color: withAlpha(WHITE, 0.6),
+                color: withAlpha(this.ink(), 0.6),
                 alignTo: TextAlign.Center,
               })
                 .width('100%')
@@ -1184,7 +1267,7 @@ struct CommentsPane {
         InkText({
           text: this.state.error,
           style: Typo.bodySmall,
-          color: '#FFFFB4AB',
+          color: this.danger,
         })
           .padding({ left: 24, right: 24, top: 4, bottom: 4 })
       }
@@ -1192,7 +1275,7 @@ struct CommentsPane {
         InkText({
           text: this.state.notice,
           style: Typo.bodySmall,
-          color: withAlpha(WHITE, 0.6),
+          color: withAlpha(this.ink(), 0.6),
         })
           .padding({ left: 24, right: 24, top: 4, bottom: 4 })
       }
@@ -1201,18 +1284,18 @@ struct CommentsPane {
         InkText({
           text: '登录后可以发表评论',
           style: Typo.bodySmall,
-          color: withAlpha(WHITE, 0.5),
+          color: withAlpha(this.ink(), 0.5),
         })
           .padding({ left: 24, right: 24, top: 18, bottom: 18 })
       } else {
         Row({ space: 0 }) {
           TextInput({ text: this.draft, placeholder: L10n.tr('说点什么…') })
-            .placeholderColor(withAlpha(WHITE, 0.35))
+            .placeholderColor(withAlpha(this.ink(), 0.35))
             .placeholderFont({ size: Typo.bodyMedium.size })
-            .fontColor(WHITE)
+            .fontColor(this.ink())
             .fontSize(Typo.bodyMedium.size)
-            .caretColor(WHITE)
-            .backgroundColor(withAlpha(WHITE, 0.09))
+            .caretColor(this.ink())
+            .backgroundColor(withAlpha(this.ink(), 0.09))
             .borderRadius(18)
             .padding({ left: 16, right: 16, top: 11, bottom: 11 })
             .constraintSize({ maxHeight: 120 })
@@ -1228,12 +1311,13 @@ struct CommentsPane {
           Row().width(10).height(1)
           Stack({ alignContent: Alignment.Center }) {
             if (this.state.posting) {
-              TinySpinner({ color: withAlpha(WHITE, 0.7), boxSize: 16 })
+              TinySpinner({ color: withAlpha(this.ink(), 0.7), boxSize: 16 })
             } else {
               InkGlyph({
                 name: 'send',
                 boxSize: 18,
-                color: this.draft.trim().length === 0 ? withAlpha(WHITE, 0.35) : '#FF14161B',
+                color: this.draft.trim().length === 0
+                  ? withAlpha(this.ink(), 0.35) : inkOn(this.ink()),
               })
             }
           }
@@ -1241,7 +1325,7 @@ struct CommentsPane {
           .height(42)
           .borderRadius(21)
           .backgroundColor(this.draft.trim().length === 0 || this.state.posting
-            ? withAlpha(WHITE, 0.1) : WHITE)
+            ? withAlpha(this.ink(), 0.1) : this.ink())
           .onClick((): void => {
             if (this.draft.trim().length > 0 && !this.state.posting) {
               AppUI.keyboardHide();
@@ -1262,6 +1346,11 @@ struct CommentsPane {
 @ComponentV2
 struct CommentRow {
   @Param comment: CommentItem = new CommentItem(0, null, '', '', '', '', []);
+  @Param inkColor: string = '#FFFFFFFF';
+
+  private ink(): string {
+    return this.inkColor;
+  }
 
   build() {
     Row({ space: 0 }) {
@@ -1273,14 +1362,14 @@ struct CommentRow {
             text: this.comment.author.trim().length > 0
               ? this.comment.author.trim().substring(0, 1) : '听',
             style: Typo.labelLarge,
-            color: withAlpha(WHITE, 0.7),
+            color: withAlpha(this.ink(), 0.7),
           })
         }
       }
       .width(32)
       .height(32)
       .borderRadius(16)
-      .backgroundColor(withAlpha(WHITE, 0.12))
+      .backgroundColor(withAlpha(this.ink(), 0.12))
       .clip(true)
 
       Row().width(11).height(1)
@@ -1289,7 +1378,7 @@ struct CommentRow {
           InkText({
             text: this.comment.author,
             style: Typo.titleSmall,
-            color: withAlpha(WHITE, 0.88),
+            color: withAlpha(this.ink(), 0.88),
             lines: 1,
           })
             .constraintSize({ maxWidth: '60%' })
@@ -1297,7 +1386,7 @@ struct CommentRow {
           InkText({
             text: formatCommentTime(this.comment.createdAt),
             style: Typo.labelSmall,
-            color: withAlpha(WHITE, 0.32),
+            color: withAlpha(this.ink(), 0.32),
           })
         }
         .alignItems(VerticalAlign.Center)
@@ -1306,26 +1395,26 @@ struct CommentRow {
         InkText({
           text: this.comment.content,
           style: Typo.bodyMedium,
-          color: withAlpha(WHITE, 0.82),
+          color: withAlpha(this.ink(), 0.82),
         })
         ForEach(this.comment.replies, (reply: CommentItem) => {
           Column({ space: 0 }) {
             InkText({
               text: reply.author,
               style: Typo.labelMedium,
-              color: withAlpha(WHITE, 0.6),
+              color: withAlpha(this.ink(), 0.6),
             })
             Row().height(3)
             InkText({
               text: reply.content,
               style: Typo.bodySmall,
-              color: withAlpha(WHITE, 0.72),
+              color: withAlpha(this.ink(), 0.72),
             })
           }
           .alignItems(HorizontalAlign.Start)
           .width('100%')
           .borderRadius(8)
-          .backgroundColor(withAlpha(WHITE, 0.05))
+          .backgroundColor(withAlpha(this.ink(), 0.05))
           .padding({ left: 10, right: 10, top: 8, bottom: 8 })
           .margin({ top: 8 })
         }, (reply: CommentItem) => `r-${reply.id}`)
@@ -1345,6 +1434,7 @@ struct CommentRow {
 struct MorePane {
   @Param track: Track = new Track(0, 0, '', 0, '', '', '', '', 0, 0, false, 0);
   @Param state: PlayerState = new PlayerState();
+  @Param inkColor: string = '#FFFFFFFF';
   @Event onOpenAlbum: () => void = () => {
   };
   @Event onOpenArtist: (artistId: number) => void = (_artistId: number) => {
@@ -1353,6 +1443,10 @@ struct MorePane {
   };
   @Event onAddToPlaylist: () => void = () => {
   };
+
+  private ink(): string {
+    return this.inkColor;
+  }
 
   build() {
     Column({ space: 0 }) {
@@ -1367,14 +1461,14 @@ struct MorePane {
           InkText({
             text: this.track.title,
             style: Typo.titleMedium,
-            color: WHITE,
+            color: this.ink(),
             lines: 1,
           })
           Row().height(3)
           InkText({
             text: this.track.artistLabel.length > 0 ? this.track.artistLabel : '未知艺人',
             style: Typo.bodySmall,
-            color: withAlpha(WHITE, 0.55),
+            color: withAlpha(this.ink(), 0.55),
             lines: 1,
           })
         }
@@ -1385,19 +1479,19 @@ struct MorePane {
       .alignItems(VerticalAlign.Center)
 
       Row().height(16)
-      SheetHairline()
+      SheetHairline(this.ink())
       this.infoLine('专辑', this.track.albumTitle.length > 0 ? this.track.albumTitle : '未知专辑')
       this.infoLine('时长', formatDuration(this.state.durationMs > 0
         ? this.state.durationMs : this.track.durationMs))
-      SheetHairline()
+      SheetHairline(this.ink())
       Row().height(6)
       ArtistLinks({
         artists: this.track.artists,
         fallbackId: this.track.primaryArtistId,
         fallbackName: this.track.artistLabel,
-        iconColor: withAlpha(WHITE, 0.7),
-        chipColor: withAlpha(WHITE, 0.08),
-        textColor: WHITE,
+        iconColor: withAlpha(this.ink(), 0.7),
+        chipColor: withAlpha(this.ink(), 0.08),
+        textColor: this.ink(),
         onOpenArtist: (artistId: number): void => this.onOpenArtist(artistId),
       })
 
@@ -1406,18 +1500,21 @@ struct MorePane {
         title: '查看专辑',
         subtitle: this.track.albumTitle.length > 0 ? this.track.albumTitle : '未知专辑',
         isEnabled: this.track.albumId > 0,
+        inkColor: this.ink(),
         onTap: (): void => this.onOpenAlbum(),
       })
       MoreAction({
         icon: 'playlistAdd',
         title: '添加到歌单',
         subtitle: '选择目标歌单',
+        inkColor: this.ink(),
         onTap: (): void => this.onAddToPlaylist(),
       })
       MoreAction({
         icon: 'queue',
         title: '播放列表',
         subtitle: L10n.fmt('fmt_songs_count', [this.state.queue.length]),
+        inkColor: this.ink(),
         onTap: (): void => this.onOpenQueue(),
       })
     }
@@ -1431,13 +1528,13 @@ struct MorePane {
       InkText({
         text: label,
         style: Typo.labelMedium,
-        color: withAlpha(WHITE, 0.4),
+        color: withAlpha(this.ink(), 0.4),
       })
         .width(54)
       InkText({
         text: value,
         style: Typo.bodyMedium,
-        color: withAlpha(WHITE, 0.78),
+        color: withAlpha(this.ink(), 0.78),
         lines: 2,
       })
     }
@@ -1448,11 +1545,11 @@ struct MorePane {
 }
 
 @Builder
-function SheetHairline() {
+function SheetHairline(color: string) {
   Row()
     .width('100%')
     .height(1)
-    .backgroundColor(withAlpha(WHITE, 0.09))
+    .backgroundColor(withAlpha(color, 0.09))
 }
 
 @ComponentV2
@@ -1461,27 +1558,32 @@ struct MoreAction {
   @Param title: string = '';
   @Param subtitle: string = '';
   @Param isEnabled: boolean = true;
+  @Param inkColor: string = '#FFFFFFFF';
   @Event onTap: () => void = () => {
   };
+
+  private ink(): string {
+    return this.inkColor;
+  }
 
   build() {
     Row({ space: 0 }) {
       InkGlyph({
         name: this.icon as IconName,
         boxSize: 19,
-        color: withAlpha(WHITE, this.isEnabled ? 0.7 : 0.3),
+        color: withAlpha(this.ink(), this.isEnabled ? 0.7 : 0.3),
       })
       Row().width(13).height(1)
       Column({ space: 0 }) {
         InkText({
           text: this.title,
           style: Typo.titleSmall,
-          color: withAlpha(WHITE, this.isEnabled ? 0.9 : 0.35),
+          color: withAlpha(this.ink(), this.isEnabled ? 0.9 : 0.35),
         })
         InkText({
           text: this.subtitle,
           style: Typo.bodySmall,
-          color: withAlpha(WHITE, this.isEnabled ? 0.42 : 0.2),
+          color: withAlpha(this.ink(), this.isEnabled ? 0.42 : 0.2),
           lines: 1,
         })
       }
@@ -1507,8 +1609,13 @@ struct MoreAction {
 @ComponentV2
 struct SpeedPane {
   @Param current: number = 1;
+  @Param inkColor: string = '#FFFFFFFF';
   @Event onSelect: (value: number) => void = (_v: number) => {
   };
+
+  private ink(): string {
+    return this.inkColor;
+  }
 
   private options(): number[] {
     return IS_ANDROID ? [0.75, 1, 1.25, 1.75, 2] : [0.75, 1, 1.25, 1.5, 2];
@@ -1521,23 +1628,23 @@ struct SpeedPane {
           InkText({
             text: formatSpeed(value),
             style: Typo.titleMedium,
-            color: Math.abs(this.current - value) < 0.01 ? WHITE : withAlpha(WHITE, 0.65),
+            color: Math.abs(this.current - value) < 0.01 ? this.ink() : withAlpha(this.ink(), 0.65),
           })
             .layoutWeight(1)
           if (Math.abs(this.current - value) < 0.01) {
             Stack({ alignContent: Alignment.Center }) {
-              InkGlyph({ name: 'check', boxSize: 14, color: '#FF14161B' })
+              InkGlyph({ name: 'check', boxSize: 14, color: inkOn(this.ink()) })
             }
             .width(20)
             .height(20)
             .borderRadius(10)
-            .backgroundColor(WHITE)
+            .backgroundColor(this.ink())
           }
         }
         .width('100%')
         .alignItems(VerticalAlign.Center)
         .borderRadius(10)
-        .backgroundColor(Math.abs(this.current - value) < 0.01 ? withAlpha(WHITE, 0.09) : TRANSPARENT)
+        .backgroundColor(Math.abs(this.current - value) < 0.01 ? withAlpha(this.ink(), 0.09) : TRANSPARENT)
         .padding({ left: 14, right: 14, top: 14, bottom: 14 })
         .onClick((): void => this.onSelect(value))
       }, (value: number) => String(value))

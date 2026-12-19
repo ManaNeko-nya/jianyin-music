@@ -18,7 +18,8 @@ import { PlaylistScreen } from './screens/PlaylistScreen';
 import { ProfileScreen, LoginScreen } from './screens/ProfileScreen';
 import { AccountScreen } from './screens/AccountScreen';
 import {
-  AboutScreen, LicensesScreen, NetworkSettingsScreen, SettingsHomeScreen, ThemeSettingsScreen,
+  AboutScreen, LicensesScreen, NetworkSettingsScreen, PlaybackSettingsScreen, SettingsHomeScreen,
+  ThemeSettingsScreen,
 } from './screens/SettingsScreens';
 import { SearchScreen } from './screens/SearchScreen';
 import { AlbumScreen } from './screens/AlbumScreen';
@@ -244,6 +245,8 @@ export struct MusicRoot {
           NetworkSettingsScreen()
         } else if (name === 'settings/theme') {
           ThemeSettingsScreen()
+        } else if (name === 'settings/playback') {
+          PlaybackSettingsScreen()
         } else if (name === 'settings/licenses') {
           LicensesScreen()
         } else if (name === 'settings/about') {

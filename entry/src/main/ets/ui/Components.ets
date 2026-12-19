@@ -4,7 +4,7 @@ import { uiMaterial } from '@kit.ArkUI';
 import { Session } from '../data/Session';
 import { L10n } from '../data/L10n';
 import { Track, Album } from '../data/Models';
-import { Typo, TypoStyle, Theme, InkPalette, withAlpha, luminance, WHITE, BLACK, TRANSPARENT } from './Theme';
+import { Typo, TypoStyle, Theme, InkPalette, withAlpha, inkOn, isLightColor, WHITE, BLACK, TRANSPARENT } from './Theme';
 import { InkGlyph, IconName } from './Icons';
 import { SignedImage } from './SignedImage';
 
@@ -902,7 +902,7 @@ export struct MiniPlayer {
   private lastPanY: number = 0;
 
   private fgColor(): string {
-    return luminanceOf(this.baseColor) > 0.45 ? '#FF14161B' : '#FFFFFFFF';
+    return inkOn(this.baseColor);
   }
 
   private progressFraction(): number {
@@ -971,6 +971,11 @@ export struct MiniPlayer {
     }
     .width('100%')
     .backgroundColor(this.baseColor)
+    // 浅色底在浅色页面上会和背景糊在一起，补一条细线分开。
+    .border({
+      width: { top: 1 },
+      color: isLightColor(this.baseColor) ? withAlpha(this.fgColor(), 0.12) : TRANSPARENT,
+    })
     .gesture(PanGesture({ fingers: 1, direction: PanDirection.Vertical, distance: 5 })
       .onActionStart((_e: GestureEvent) => {
         this.lastPanY = 0;
@@ -988,10 +993,6 @@ export struct MiniPlayer {
       this.onOpen();
     })
   }
-}
-
-function luminanceOf(color: string): number {
-  return luminance(color);
 }
 
 @Builder

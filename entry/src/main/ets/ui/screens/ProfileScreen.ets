@@ -98,7 +98,7 @@ export struct ProfileScreen {
             SettingRow({
               icon: 'settings',
               title: '设置',
-              subtitle: '网络、主题、开源协议与关于',
+              subtitle: '网络、播放、主题、开源协议与关于',
               onTap: (): void => AppNav.openSettings(),
             })
             Hairline()
@@ -309,11 +309,6 @@ export struct LoginScreen {
     return this.registerMode && Session.providerKind === PROVIDER_JIANYIN;
   }
 
-  private serverLabel(): string {
-    const server = Session.baseUrl;
-    return `${providerLabel(Session.providerKind)} · ${server.length > 0 ? server : '未设置服务器'}`;
-  }
-
   build() {
     Stack({ alignContent: Alignment.TopStart }) {
       Column({ space: 0 }) {
@@ -329,36 +324,13 @@ export struct LoginScreen {
             Row().height(8)
             InkText({
               text: this.registering() ? '注册后即可同步歌单与收藏。'
-                : '服务器在「设置 → 网络设置」中维护，这里只负责登录。',
+                : '登录后即可同步你的歌单与收藏。',
               style: Typo.bodyMedium,
               color: Theme.ink.inkMuted,
             })
 
-            Row().height(24)
-            Kicker({ text: '当前服务' })
-            Row().height(6)
-            Row({ space: 0 }) {
-              InkGlyph({ name: 'server', boxSize: 16, color: Theme.ink.inkMuted })
-              Row().width(9).height(1)
-              InkText({
-                text: this.serverLabel(),
-                style: Typo.bodySmall,
-                color: Theme.ink.inkSoft,
-                lines: 1,
-              })
-                .layoutWeight(1)
-              TextAction({
-                text: '网络设置',
-                onTap: (): void => AppNav.openNetworkSettings(),
-                color: Theme.ink.accent,
-                showIcon: false,
-              })
-            }
-            .width('100%')
-            .alignItems(VerticalAlign.Center)
-
             if (!this.registering() && this.providerLogins().length > 0) {
-              Row().height(22)
+              Row().height(24)
               Kicker({ text: '快捷填充' })
               Row().height(12)
               Scroll() {

@@ -19,6 +19,58 @@ export enum CoverColorMode {
   Vivid = 'Vivid',
 }
 
+/** 连接服务器时优先使用的地址族。 */
+export enum IpPreference {
+  Auto = 'Auto',
+  Ipv4 = 'Ipv4',
+  Ipv6 = 'Ipv6',
+}
+
+export function ipPreferenceLabel(pref: IpPreference): string {
+  switch (pref) {
+    case IpPreference.Ipv4:
+      return 'IPv4';
+    case IpPreference.Ipv6:
+      return 'IPv6';
+    default:
+      return '两者都要';
+  }
+}
+
+/** 兜底 DNS 预设：系统域名解析失败时用来查服务器地址。 */
+export class DnsPreset {
+  readonly name: string;
+  readonly endpoint: string;
+  readonly servers: string[];
+
+  constructor(name: string, endpoint: string, servers: string[]) {
+    this.name = name;
+    this.endpoint = endpoint;
+    this.servers = servers;
+  }
+}
+
+export const DNS_PRESETS: DnsPreset[] = [
+  new DnsPreset('阿里 DNS', 'https://dns.alidns.com/resolve', ['223.5.5.5', '223.6.6.6']),
+  new DnsPreset('腾讯 DNS', 'https://doh.pub/dns-query', ['119.29.29.29', '182.254.116.116']),
+];
+
+export const DEFAULT_DOH_ENDPOINT: string = DNS_PRESETS[0].endpoint;
+export const DEFAULT_DNS_SERVERS: string[] = DNS_PRESETS[0].servers;
+
+/** 解析用户填写的兜底 DNS 列表：逗号、分号、空格都可以当分隔符。 */
+export function splitDnsServers(raw: string): string[] {
+  const parts = raw.replace(/，/g, ',').replace(/；/g, ';').split(/[,;\s]+/);
+  const list: string[] = [];
+  for (const part of parts) {
+    const value = part.trim();
+    if (value.length > 0) {
+      list.push(value);
+    }
+  }
+  return list;
+}
+
 export function coverColorModeLabel(mode: CoverColorMode): string {
   switch (mode) {
     case CoverColorMode.Average:
@@ -110,6 +162,9 @@ export class AppSettingsStore {
   private static readonly KEY_PLAY_MODE = 'play_mode';
   private static readonly KEY_LANGUAGE = 'language_mode';
   private static readonly KEY_COVER_COLOR = 'cover_color_mode';
+  private static readonly KEY_IP_PREF = 'net_ip_preference';
+  private static readonly KEY_DOH_ENDPOINT = 'net_doh_endpoint';
+  private static readonly KEY_DNS_SERVERS = 'net_dns_servers';
 
   private prefs: preferences.Preferences | null = null;
 
@@ -118,6 +173,9 @@ export class AppSettingsStore {
   @Trace playMode: PlayMode = PlayMode.Order;
   @Trace languageMode: LanguageMode = LanguageMode.System;
   @Trace coverColorMode: CoverColorMode = CoverColorMode.Vivid;
+  @Trace ipPreference: IpPreference = IpPreference.Auto;
+  @Trace dohEndpoint: string = DEFAULT_DOH_ENDPOINT;
+  @Trace dnsServers: string[] = DEFAULT_DNS_SERVERS.slice(0);
 
   init(context: common.Context): void {
     this.prefs = preferences.getPreferencesSync(context, { name: 'app_settings' });
@@ -127,6 +185,22 @@ export class AppSettingsStore {
     this.languageMode = this.parseLanguage(this.getString(AppSettingsStore.KEY_LANGUAGE, 'System'));
     this.coverColorMode = this.parseCoverColor(
       this.getString(AppSettingsStore.KEY_COVER_COLOR, CoverColorMode.Vivid));
+    this.ipPreference = this.parseIpPreference(
+      this.getString(AppSettingsStore.KEY_IP_PREF, IpPreference.Auto));
+    this.dohEndpoint = this.getString(AppSettingsStore.KEY_DOH_ENDPOINT, DEFAULT_DOH_ENDPOINT);
+    const servers = splitDnsServers(this.getString(AppSettingsStore.KEY_DNS_SERVERS, ''));
+    this.dnsServers = servers.length > 0 ? servers : DEFAULT_DNS_SERVERS.slice(0);
+  }
+
+  private parseIpPreference(raw: string): IpPreference {
+    switch (raw) {
+      case IpPreference.Ipv4:
+        return IpPreference.Ipv4;
+      case IpPreference.Ipv6:
+        return IpPreference.Ipv6;
+      default:
+        return IpPreference.Auto;
+    }
   }
 
   private parseCoverColor(raw: string): CoverColorMode {
@@ -238,6 +312,20 @@ export class AppSettingsStore {
   setCoverColorMode(mode: CoverColorMode): void {
     this.coverColorMode = mode;
     this.putString(AppSettingsStore.KEY_COVER_COLOR, mode);
+  }
+
+  setIpPreference(pref: IpPreference): void {
+    this.ipPreference = pref;
+    this.putString(AppSettingsStore.KEY_IP_PREF, pref);
+  }
+
+  /** 保存兜底 DNS：端点或服务器列表留空时退回预设值。 */
+  setDnsConfig(endpoint: string, servers: string[]): void {
+    const trimmed = endpoint.trim();
+    this.dohEndpoint = trimmed.length > 0 ? trimmed : DEFAULT_DOH_ENDPOINT;
+    this.dnsServers = servers.length > 0 ? servers : DEFAULT_DNS_SERVERS.slice(0);
+    this.putString(AppSettingsStore.KEY_DOH_ENDPOINT, this.dohEndpoint);
+    this.putString(AppSettingsStore.KEY_DNS_SERVERS, this.dnsServers.join(','));
   }
 }
 

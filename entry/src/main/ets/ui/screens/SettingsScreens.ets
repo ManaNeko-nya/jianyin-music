@@ -1,9 +1,11 @@
 import { Session } from '../../data/Session';
 import {
-  AppSettings, CoverColorMode, LanguageMode, ThemeMode,
-  coverColorModeDescription, coverColorModeLabel,
-  languageModeDescription, languageModeLabel, themeModeDescription, themeModeLabel,
+  AppSettings, CoverColorMode, DNS_PRESETS, DnsPreset, IpPreference, LanguageMode, ThemeMode,
+  coverColorModeDescription, coverColorModeLabel, ipPreferenceLabel,
+  languageModeDescription, languageModeLabel, splitDnsServers,
+  themeModeDescription, themeModeLabel,
 } from '../../data/AppSettings';
+import { AppDns } from '../../data/AppDns';
 import { Theme, Typo } from '../Theme';
 import {
   InkText, Kicker, Hairline, AppTopBar, InkButton, UnderlinedField,
@@ -14,7 +16,7 @@ import { AppUI, TopBarState } from '../AppState';
 import { SecondaryTitleBar } from '../TopBar';
 import { L10n } from '../../data/L10n';
 import {
-  ProviderKind, PROVIDER_JIANYIN, PROVIDER_SUBSONIC, providerLabel,
+  ProviderKind, PROVIDER_JIANYIN, PROVIDER_SUBSONIC,
 } from '../../data/ProviderTypes';
 import { AppModalSheet } from '../AppModalSheet';
 
@@ -22,17 +24,6 @@ import { AppModalSheet } from '../AppModalSheet';
 @ComponentV2
 export struct SettingsHomeScreen {
   @Local bar: TopBarState = new TopBarState();
-
-  private networkSubtitle(): string {
-    const server = Session.baseUrl;
-    return `${providerLabel(Session.providerKind)} · ${server.length > 0 ? server : '未设置服务器'}`;
-  }
-
-  private themeSubtitle(): string {
-    return `${L10n.tr(themeModeLabel(AppSettings.themeMode))} · ` +
-      `${L10n.tr(coverColorModeLabel(AppSettings.coverColorMode))} · ` +
-      `${L10n.tr(languageModeLabel(AppSettings.languageMode))}`;
-  }
 
   build() {
     Stack({ alignContent: Alignment.TopStart }) {
@@ -47,14 +38,21 @@ export struct SettingsHomeScreen {
             SettingRow({
               icon: 'server',
               title: '网络设置',
-              subtitle: this.networkSubtitle(),
+              subtitle: '服务类型、服务器地址、IP 协议与兜底 DNS',
               onTap: (): void => AppNav.openNetworkSettings(),
+            })
+            Hairline()
+            SettingRow({
+              icon: 'speed',
+              title: '播放设置',
+              subtitle: '播放页与小窗的封面取色',
+              onTap: (): void => AppNav.openPlaybackSettings(),
             })
             Hairline()
             SettingRow({
               icon: 'darkMode',
               title: '主题设置',
-              subtitle: this.themeSubtitle(),
+              subtitle: '深浅色外观与界面语言',
               onTap: (): void => AppNav.openThemeSettings(),
             })
             Hairline()
@@ -95,12 +93,15 @@ export struct SettingsHomeScreen {
   }
 }
 
-/** 网络设置：服务类型与服务器地址只在这里维护。 */
+/** 网络设置：服务类型、服务器地址、IP 协议与兜底 DNS 都在这里维护。 */
 @ComponentV2
 export struct NetworkSettingsScreen {
   @Local bar: TopBarState = new TopBarState();
   @Local provider: ProviderKind = Session.providerKind;
   @Local server: string = Session.baseUrl;
+  @Local ipPref: IpPreference = AppSettings.ipPreference;
+  @Local dohEndpoint: string = AppSettings.dohEndpoint;
+  @Local dnsServers: string = AppSettings.dnsServers.join(', ');
 
   @Builder
   private providerChip(label: string, kind: ProviderKind) {
@@ -113,6 +114,34 @@ export struct NetworkSettingsScreen {
       .borderRadius(20)
       .backgroundColor(this.provider === kind ? Theme.ink.accent : Theme.ink.fill)
       .onClick((): void => this.chooseProvider(kind))
+  }
+
+  @Builder
+  private ipChip(pref: IpPreference) {
+    InkText({
+      text: ipPreferenceLabel(pref),
+      style: Typo.labelLarge,
+      color: this.ipPref === pref ? Theme.ink.onAccent : Theme.ink.ink,
+    })
+      .padding({ left: 14, right: 14, top: 9, bottom: 9 })
+      .borderRadius(20)
+      .backgroundColor(this.ipPref === pref ? Theme.ink.accent : Theme.ink.fill)
+      .onClick((): void => {
+        this.ipPref = pref;
+      })
+  }
+
+  @Builder
+  private dnsPresetChip(preset: DnsPreset) {
+    InkText({
+      text: preset.name,
+      style: Typo.labelLarge,
+      color: this.presetSelected(preset) ? Theme.ink.onAccent : Theme.ink.ink,
+    })
+      .padding({ left: 14, right: 14, top: 9, bottom: 9 })
+      .borderRadius(20)
+      .backgroundColor(this.presetSelected(preset) ? Theme.ink.accent : Theme.ink.fill)
+      .onClick((): void => this.chooseDnsPreset(preset))
   }
 
   private chooseProvider(kind: ProviderKind): void {
@@ -128,6 +157,16 @@ export struct NetworkSettingsScreen {
     this.server = Session.baseUrlFor(kind);
   }
 
+  private presetSelected(preset: DnsPreset): boolean {
+    return this.dohEndpoint.trim() === preset.endpoint &&
+      splitDnsServers(this.dnsServers).join(',') === preset.servers.join(',');
+  }
+
+  private chooseDnsPreset(preset: DnsPreset): void {
+    this.dohEndpoint = preset.endpoint;
+    this.dnsServers = preset.servers.join(', ');
+  }
+
   private save(): void {
     const normalized = Session.normalizeBase(this.server, this.provider);
     if (normalized.length === 0) {
@@ -137,6 +176,11 @@ export struct NetworkSettingsScreen {
     AppUI.keyboardHide();
     Session.applyNetwork(this.provider, normalized);
     this.server = Session.baseUrlFor(this.provider);
+    AppSettings.setIpPreference(this.ipPref);
+    AppSettings.setDnsConfig(this.dohEndpoint, splitDnsServers(this.dnsServers));
+    this.dohEndpoint = AppSettings.dohEndpoint;
+    this.dnsServers = AppSettings.dnsServers.join(', ');
+    AppDns.refresh();
     AppUI.toast('网络设置已保存');
   }
 
@@ -183,6 +227,60 @@ export struct NetworkSettingsScreen {
               style: Typo.bodySmall,
               color: Theme.ink.inkMuted,
             })
+
+            Row().height(26)
+            Kicker({ text: 'IP 协议' })
+            Row().height(10)
+            Row({ space: 8 }) {
+              this.ipChip(IpPreference.Auto)
+              this.ipChip(IpPreference.Ipv4)
+              this.ipChip(IpPreference.Ipv6)
+            }
+            .width('100%')
+            Row().height(6)
+            InkText({
+              text: '解析服务器域名时使用哪一族地址；「两者都要」在设备有可用 IPv6 时优先 IPv6。仅鸿蒙端生效。',
+              style: Typo.bodySmall,
+              color: Theme.ink.inkMuted,
+            })
+
+            Row().height(26)
+            Kicker({ text: '域名解析' })
+            Row().height(10)
+            Row({ space: 8 }) {
+              ForEach(DNS_PRESETS, (preset: DnsPreset) => {
+                this.dnsPresetChip(preset)
+              }, (preset: DnsPreset) => preset.name)
+            }
+            .width('100%')
+            Row().height(14)
+            UnderlinedField({
+              value: this.dohEndpoint,
+              onValueChange: (v: string): void => {
+                this.dohEndpoint = v;
+              },
+              label: 'DoH 地址',
+              placeholder: 'https://dns.alidns.com/resolve',
+              enterKey: EnterKeyType.Next,
+            })
+            Row().height(14)
+            UnderlinedField({
+              value: this.dnsServers,
+              onValueChange: (v: string): void => {
+                this.dnsServers = v;
+              },
+              label: '兜底 DNS 服务器',
+              placeholder: '223.5.5.5, 223.6.6.6',
+              enterKey: EnterKeyType.Done,
+              onImeAction: (): void => this.save(),
+            })
+            Row().height(6)
+            InkText({
+              text: '系统 DNS 解析失败时，先用 DoH 地址查询服务器 IP，再通过这些 DNS 兜底访问；多个地址用逗号分隔。',
+              style: Typo.bodySmall,
+              color: Theme.ink.inkMuted,
+            })
+
             Row().height(24)
             InkButton({
               text: '保存',
@@ -211,7 +309,7 @@ export struct NetworkSettingsScreen {
   }
 }
 
-/** 主题设置：外观、播放页取色、语言。 */
+/** 主题设置：深浅色外观与界面语言。 */
 @ComponentV2
 export struct ThemeSettingsScreen {
   @Local bar: TopBarState = new TopBarState();
@@ -239,22 +337,6 @@ export struct ThemeSettingsScreen {
               })
               Hairline()
             }, (mode: ThemeMode) => `theme-${mode}`)
-
-            Row().height(26)
-            Kicker({ text: '播放页取色' })
-            Row().height(4)
-            Hairline()
-            ForEach(CoverColorModes.all(), (mode: CoverColorMode) => {
-              ChoiceRow({
-                title: coverColorModeLabel(mode),
-                subtitle: coverColorModeDescription(mode),
-                selected: AppSettings.coverColorMode === mode,
-                onTap: (): void => {
-                  AppSettings.setCoverColorMode(mode);
-                },
-              })
-              Hairline()
-            }, (mode: CoverColorMode) => `cover-${mode}`)
 
             Row().height(26)
             Kicker({ text: '语言' })
@@ -297,6 +379,61 @@ export struct ThemeSettingsScreen {
           this.showRestart = false;
         } })
       }
+    }
+    .width('100%')
+    .height('100%')
+    .backgroundColor(Theme.ink.canvas)
+  }
+}
+
+/** 播放设置：播放页与小窗的封面取色。 */
+@ComponentV2
+export struct PlaybackSettingsScreen {
+  @Local bar: TopBarState = new TopBarState();
+
+  build() {
+    Stack({ alignContent: Alignment.TopStart }) {
+      Column({ space: 0 }) {
+        Scroll() {
+          Column({ space: 0 }) {
+            Row().height(AppTopBar.contentTop())
+            Row().height(12)
+            Kicker({ text: '封面取色' })
+            Row().height(4)
+            Hairline()
+            ForEach(CoverColorModes.all(), (mode: CoverColorMode) => {
+              ChoiceRow({
+                title: coverColorModeLabel(mode),
+                subtitle: coverColorModeDescription(mode),
+                selected: AppSettings.coverColorMode === mode,
+                onTap: (): void => {
+                  AppSettings.setCoverColorMode(mode);
+                },
+              })
+              Hairline()
+            }, (mode: CoverColorMode) => `cover-${mode}`)
+            Row().height(10)
+            InkText({
+              text: '取色结果同时用于播放页背景与迷你播放条；浅色封面会自动改用浅色底与深色文字。',
+              style: Typo.bodySmall,
+              color: Theme.ink.inkMuted,
+            })
+
+            Row().height(26 + AppNav.floatClearance)
+          }
+          .width('100%')
+          .padding({ left: 22, right: 22 })
+          .alignItems(HorizontalAlign.Start)
+        }
+        .layoutWeight(1)
+        .width('100%')
+        .align(Alignment.Top)
+        .scrollBar(BarState.Off)
+      }
+      .width('100%')
+      .height('100%')
+
+      SecondaryTitleBar({ title: '播放设置', bar: this.bar })
     }
     .width('100%')
     .height('100%')

@@ -7,14 +7,10 @@
 import { connection, http } from '@kit.NetworkKit';
 import { hilog } from '@kit.PerformanceAnalysisKit';
 import { IS_HARMONY } from '../platform/BridgeClient';
+import { AppSettings, IpPreference } from './AppSettings';
 
 const DOMAIN: number = 0x0000;
 const TAG: string = 'JianYinDns';
-
-/** 保底公共 DNS；仅在系统 DNS 解析失败后使用。 */
-const FALLBACK_DNS: string[] = ['223.5.5.5', '119.29.29.29', '180.76.76.76'];
-/** DoH JSON 查询端点（阿里公共 DNS）。 */
-const DOH_ENDPOINT: string = 'https://dns.alidns.com/resolve';
 
 class AppDnsStore {
   /** 当前网络下已检查过的域名，避免每个请求都重查。 */
@@ -32,8 +28,13 @@ class AppDnsStore {
   /** 给 http 请求补保底 DNS；系统 DNS 正常时什么都不做。 */
   applyTo(options: ESObject): void {
     if (this.fallback) {
-      options.dnsServers = FALLBACK_DNS.slice(0);
+      options.dnsServers = AppSettings.dnsServers.slice(0);
     }
+  }
+
+  /** 网络设置里改过兜底 DNS 或 IP 协议后调用：清掉已写入的规则并重新解析。 */
+  refresh(): void {
+    this.invalidate();
   }
 
   /** 启动时调用一次：监听网络变化，切换网络后重新解析。 */
@@ -151,6 +152,13 @@ class AppDnsStore {
   }
 
   private async resolveByDoh(host: string): Promise<string[]> {
+    const pref = AppSettings.ipPreference;
+    if (pref === IpPreference.Ipv4) {
+      return this.queryDoh(host, 'A', 1);
+    }
+    if (pref === IpPreference.Ipv6) {
+      return this.queryDoh(host, 'AAAA', 28);
+    }
     const v4 = await this.queryDoh(host, 'A', 1);
     const v6 = await this.queryDoh(host, 'AAAA', 28);
     if (v4.length === 0) {
@@ -189,7 +197,7 @@ class AppDnsStore {
   private async queryDoh(host: string, type: string, wantType: number): Promise<string[]> {
     const client = http.createHttp();
     try {
-      const url = `${DOH_ENDPOINT}?name=${encodeURIComponent(host)}&type=${type}`;
+      const url = `${AppSettings.dohEndpoint}?name=${encodeURIComponent(host)}&type=${type}`;
       const resp = await client.request(url, {
         method: http.RequestMethod.GET,
         header: { 'Accept': 'application/dns-json' },
@@ -198,7 +206,7 @@ class AppDnsStore {
         readTimeout: 3000,
         usingCache: false,
         // 查询端点自身也要靠公共 DNS 解析，否则网关 DNS 坏掉时这里同样查不出去。
-        dnsServers: FALLBACK_DNS,
+        dnsServers: AppSettings.dnsServers.slice(0),
       });
       if (resp.responseCode < 200 || resp.responseCode >= 300) {
         return [];

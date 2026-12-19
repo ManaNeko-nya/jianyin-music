@@ -18,6 +18,7 @@ export async function averageColor(url: string): Promise<string | null> {
  * 鲜艳色（印象色）。
  * 平均色会把互补色混成灰色，这里改为：按色相分桶，取饱和度权重最高的一簇，
  * 再提高饱和度、把亮度拉回中间调；整张图没有彩色像素时退回平均色。
+ * 亮度跟随封面整体：浅色封面给浅色调，避免白封面配深色底。
  */
 export async function vividColor(url: string): Promise<string | null> {
   const bytes = await loadSample(url);
@@ -38,6 +39,9 @@ export async function vividColor(url: string): Promise<string | null> {
   }
 
   let vividTotal = 0;
+  /** 整张封面的平均亮度：决定最终色应该偏亮还是偏暗。 */
+  let overallLight = 0;
+  let pixelCount = 0;
   for (let i = 0; i + 3 < bytes.length; i += 4) {
     if (bytes[i + 3] < 128) {
       continue;
@@ -46,6 +50,8 @@ export async function vividColor(url: string): Promise<string | null> {
     const hue = hsl[0];
     const saturation = hsl[1];
     const lightness = hsl[2];
+    overallLight += lightness;
+    pixelCount++;
     if (saturation < 0.2 || lightness < 0.08 || lightness > 0.92) {
       continue;
     }
@@ -64,7 +70,7 @@ export async function vividColor(url: string): Promise<string | null> {
     vividTotal += weight;
   }
 
-  if (vividTotal < 3) {
+  if (vividTotal < 3 || pixelCount === 0) {
     return averageOf(bytes);
   }
 
@@ -80,9 +86,16 @@ export async function vividColor(url: string): Promise<string | null> {
     return averageOf(bytes);
   }
 
+  const overall = overallLight / pixelCount;
+  const lightCover = overall > 0.6;
   const hue = (Math.atan2(sinSums[best], cosSums[best]) * 180 / Math.PI + 360) % 360;
-  const saturation = clamp((satSums[best] / bestWeight) * 1.5 + 0.12, 0.55, 0.9);
-  const lightness = clamp(lightSums[best] / bestWeight, 0.42, 0.6);
+  const saturation = lightCover
+    ? clamp((satSums[best] / bestWeight) * 1.15 + 0.08, 0.32, 0.6)
+    : clamp((satSums[best] / bestWeight) * 1.5 + 0.12, 0.55, 0.9);
+  const clusterLight = lightSums[best] / bestWeight;
+  const lightness = lightCover
+    ? clamp(clusterLight * 0.5 + overall * 0.5 + 0.04, 0.64, 0.88)
+    : clamp(clusterLight, 0.42, 0.6);
   return argbFromHsl(hue, saturation, lightness);
 }
 
