@@ -545,8 +545,8 @@
       "value": "JianYin"
     },
     {
-      "name": "s_version_1_0_0",
-      "value": "Version 1.0.0"
+      "name": "s_version_1_1_0",
+      "value": "Version 1.1.0"
     },
     {
       "name": "s_a_music_frontend_that_feels_closer_to_a_mainstre",
@@ -903,6 +903,266 @@
     {
       "name": "s_guobeng_backend",
       "value": "GuoBeng backend"
+    },
+    {
+      "name": "s_settings_network_desc",
+      "value": "Service type, server address, IP protocol and fallback DNS"
+    },
+    {
+      "name": "s_playback_settings",
+      "value": "Playback"
+    },
+    {
+      "name": "s_playback_settings_desc",
+      "value": "Cover colors for the player and mini bar"
+    },
+    {
+      "name": "s_theme_settings",
+      "value": "Appearance"
+    },
+    {
+      "name": "s_theme_settings_desc",
+      "value": "Light/dark appearance and interface language"
+    },
+    {
+      "name": "s_licenses",
+      "value": "Licenses"
+    },
+    {
+      "name": "s_licenses_desc",
+      "value": "Open source projects and license information"
+    },
+    {
+      "name": "s_about_app",
+      "value": "About"
+    },
+    {
+      "name": "s_about_app_desc",
+      "value": "Version and client information"
+    },
+    {
+      "name": "s_network_settings",
+      "value": "Network"
+    },
+    {
+      "name": "s_sign_out_before_switching",
+      "value": "Sign out on the account page before switching the service type"
+    },
+    {
+      "name": "s_network_locked",
+      "value": "You cannot switch the service type while signed in; sign in again after changing the server address."
+    },
+    {
+      "name": "s_network_hint_subsonic",
+      "value": "Use the Navidrome/Subsonic root URL, usually port 4533, without /rest"
+    },
+    {
+      "name": "s_network_hint_guobeng",
+      "value": "On a phone, use your computer's LAN IP and port, e.g. http://your-server:8000"
+    },
+    {
+      "name": "s_ip_protocol",
+      "value": "IP protocol"
+    },
+    {
+      "name": "s_ip_both",
+      "value": "Both"
+    },
+    {
+      "name": "s_ipv4",
+      "value": "IPv4"
+    },
+    {
+      "name": "s_ipv6",
+      "value": "IPv6"
+    },
+    {
+      "name": "s_ip_protocol_desc",
+      "value": "Preferred address family when resolving the server domain; \"Both\" prefers IPv6 when the device has one available."
+    },
+    {
+      "name": "s_domain_resolution",
+      "value": "DNS resolution"
+    },
+    {
+      "name": "s_dns_ali",
+      "value": "Alibaba DNS"
+    },
+    {
+      "name": "s_dns_tencent",
+      "value": "Tencent DNS"
+    },
+    {
+      "name": "s_doh_endpoint",
+      "value": "DoH endpoint"
+    },
+    {
+      "name": "s_fallback_dns",
+      "value": "Fallback DNS servers"
+    },
+    {
+      "name": "s_dns_desc",
+      "value": "When system DNS fails, the server IP is looked up through the DoH endpoint first, then these DNS servers are used. Separate multiple addresses with commas."
+    },
+    {
+      "name": "s_network_saved",
+      "value": "Network settings saved"
+    },
+    {
+      "name": "s_cover_color",
+      "value": "Cover colors"
+    },
+    {
+      "name": "s_average_color",
+      "value": "Average"
+    },
+    {
+      "name": "s_vivid_color",
+      "value": "Vivid"
+    },
+    {
+      "name": "s_average_color_desc",
+      "value": "Average of the whole cover, softer tones"
+    },
+    {
+      "name": "s_vivid_color_desc",
+      "value": "The cover's most vivid color, for a more distinctive background"
+    },
+    {
+      "name": "s_cover_color_desc",
+      "value": "The extracted color is used for the player background and mini bar; light covers switch to a light background with dark text."
+    },
+    {
+      "name": "s_this_project",
+      "value": "This project"
+    },
+    {
+      "name": "s_license_body",
+      "value": "The JianYin client is released under the MIT license. You may use, modify and redistribute it, but must keep the copyright and license notices."
+    },
+    {
+      "name": "s_license_link_hint",
+      "value": "Open source licenses are listed under Settings → Licenses."
+    },
+    {
+      "name": "s_account_title",
+      "value": "Account"
+    },
+    {
+      "name": "s_save_nickname",
+      "value": "Save nickname"
+    },
+    {
+      "name": "s_nickname_placeholder",
+      "value": "Shown on comments and your account card"
+    },
+    {
+      "name": "s_nickname_required",
+      "value": "Nickname cannot be empty"
+    },
+    {
+      "name": "s_nickname_updated",
+      "value": "Nickname updated"
+    },
+    {
+      "name": "s_change_avatar",
+      "value": "Change avatar"
+    },
+    {
+      "name": "s_uploading",
+      "value": "Uploading…"
+    },
+    {
+      "name": "s_avatar_updated",
+      "value": "Avatar updated"
+    },
+    {
+      "name": "s_avatar_failed",
+      "value": "Failed to change avatar"
+    },
+    {
+      "name": "s_account_readonly",
+      "value": "Account profiles on Navidrome/Subsonic are managed by the server; the client only shows them."
+    },
+    {
+      "name": "s_change_password",
+      "value": "Change password"
+    },
+    {
+      "name": "s_change_password_desc",
+      "value": "Enter your current password to set a new one"
+    },
+    {
+      "name": "s_old_password",
+      "value": "Current password"
+    },
+    {
+      "name": "s_enter_current_password",
+      "value": "Enter your current password"
+    },
+    {
+      "name": "s_enter_old_password",
+      "value": "Enter your current password"
+    },
+    {
+      "name": "s_new_password",
+      "value": "New password"
+    },
+    {
+      "name": "s_new_password_hint",
+      "value": "At least 8 characters, using at least two of lowercase, uppercase and digits"
+    },
+    {
+      "name": "s_new_password_too_short",
+      "value": "The new password must be at least 8 characters"
+    },
+    {
+      "name": "s_confirm_new_password",
+      "value": "Confirm new password"
+    },
+    {
+      "name": "s_confirm_new_password_placeholder",
+      "value": "Enter the new password again"
+    },
+    {
+      "name": "s_password_mismatch",
+      "value": "The new passwords do not match"
+    },
+    {
+      "name": "s_password_same_as_old",
+      "value": "The new password must differ from the old one"
+    },
+    {
+      "name": "s_password_changed_relogin",
+      "value": "All devices must sign in again after the change."
+    },
+    {
+      "name": "s_password_changed",
+      "value": "Password changed, please sign in again"
+    },
+    {
+      "name": "s_my_stats",
+      "value": "My stats"
+    },
+    {
+      "name": "s_uploaded_songs",
+      "value": "Uploaded songs"
+    },
+    {
+      "name": "s_playlist_tracks",
+      "value": "Songs in playlists"
+    },
+    {
+      "name": "s_settings_desc_profile",
+      "value": "Network, playback, appearance, licenses and about"
+    },
+    {
+      "name": "s_sign_in_sync_desc",
+      "value": "Sign in to sync your playlists and favorites."
+    },
+    {
+      "name": "s_enter_server_in_settings",
+      "value": "Set the server address in Settings → Network first"
     }
   ]
 }

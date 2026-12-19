@@ -10,6 +10,7 @@ let bridge: ESObject = null;
 let initStarted: boolean = false;
 let pendingBars: boolean | null = null;
 let actionHandler: ((action: string, position: number) => void) | null = null;
+let pickedImageHandler: ((data: string, name: string, mime: string) => void) | null = null;
 let readyCallbacks: Array<() => void> = [];
 
 export function isBridgeReady(): boolean {
@@ -62,6 +63,16 @@ export async function initBridge(): Promise<void> {
         return 'ok';
       },
     });
+    instance.registerMethod({
+      name: 'onPickedImage',
+      method: (data: string, name: string, mime: string): string => {
+        const handler = pickedImageHandler;
+        if (handler !== null) {
+          handler(data, name, mime);
+        }
+        return 'ok';
+      },
+    });
     bridge = instance;
     if (pendingBars !== null) {
       call('setBars', pendingBars);
@@ -100,4 +111,22 @@ export function setAndroidSystemBars(lightContent: boolean): void {
   }
   pendingBars = lightContent;
   initBridge();
+}
+
+/** 注册 Android 选图回调；传 null 取消注册。 */
+export function setPickedImageHandler(
+  handler: ((data: string, name: string, mime: string) => void) | null): void {
+  pickedImageHandler = handler;
+}
+
+/** 让 Android 壳层打开系统文件选择器；桥未就绪时先初始化并返回 false。 */
+export function requestAndroidImagePick(): boolean {
+  if (!IS_ANDROID) {
+    return false;
+  }
+  if (bridge === null) {
+    initBridge();
+    return false;
+  }
+  return call('pickImage');
 }

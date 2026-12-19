@@ -48,6 +48,25 @@ public class AppBridgePlugin extends BridgePlugin {
         return "ok";
     }
 
+    /** 打开系统相册选头像；结果通过 onPickedImage 回给 ArkTS，空 base64 表示取消。 */
+    public String pickImage() {
+        MainActivity activity = MainActivity.current;
+        if (activity == null) {
+            dispatchPickedImage("", "", "");
+            return "no-activity";
+        }
+        activity.pickImage(this::dispatchPickedImage);
+        return "ok";
+    }
+
+    private void dispatchPickedImage(String base64, String name, String mime) {
+        try {
+            callMethod("onPickedImage", base64, name, mime);
+        } catch (Throwable t) {
+            Log.w(TAG, "pick image result failed", t);
+        }
+    }
+
     /** 服务/通知/媒体按键 -> ArkTS。 */
     public static void dispatch(String action, long position) {
         AppBridgePlugin plugin = instance;

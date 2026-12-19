@@ -199,11 +199,7 @@ export struct NowPlayingScreen {
         ControlBlock({
           state: this.state,
           base: this.baseColor,
-          lyricActive: this.pageIndex === 1,
           dragMs: this.dragMs,
-          onToggleLyrics: (): void => {
-            this.goToPage(this.pageIndex === 0 ? 1 : 0);
-          },
           onOpenComments: (): void => {
             this.sheet = 'comments';
             this.extras.loadComments(this.t().id, true);
@@ -781,10 +777,7 @@ struct LyricMessage {
 struct ControlBlock {
   @Param state: PlayerState = new PlayerState();
   @Param base: string = '#FF14161B';
-  @Param lyricActive: boolean = false;
   @Param dragMs: number = -1;
-  @Event onToggleLyrics: () => void = () => {
-  };
   @Event onOpenComments: () => void = () => {
   };
   @Event onOpenQueue: () => void = () => {
@@ -858,14 +851,6 @@ struct ControlBlock {
 
       Row().height(12)
       Row({ space: 0 }) {
-        PlayerAction({
-          icon: 'lyrics',
-          label: '歌词',
-          active: this.lyricActive,
-          inkColor: this.ink(),
-          onTap: (): void => this.onToggleLyrics(),
-        })
-          .layoutWeight(1)
         if (MusicRepository.capabilities.comments && Session.user !== null) {
           PlayerAction({
             icon: 'chat',
@@ -912,7 +897,6 @@ struct ControlBlock {
 struct PlayerAction {
   @Param icon: string = 'musicNote';
   @Param label: string = '';
-  @Param active: boolean = false;
   @Param inkColor: string = '#FFFFFFFF';
   @Event onTap: () => void = () => {
   };
@@ -926,13 +910,13 @@ struct PlayerAction {
       InkGlyph({
         name: this.icon as IconName,
         boxSize: 21,
-        color: this.active ? this.ink() : withAlpha(this.ink(), 0.58),
+        color: withAlpha(this.ink(), 0.58),
       })
       Row().height(4)
       InkText({
         text: this.label,
         style: Typo.labelSmall,
-        color: this.active ? this.ink() : withAlpha(this.ink(), 0.58),
+        color: withAlpha(this.ink(), 0.58),
       })
     }
     .width('100%')
@@ -965,9 +949,6 @@ struct CenterPlayButton {
     }
     .width(72)
     .height(72)
-    .borderRadius(36)
-    .border({ width: 1, color: withAlpha(this.ink(), 0.18) })
-    .backgroundColor(withAlpha(this.ink(), 0.14))
     .scale({
       x: this.pressed ? 0.93 : 1,
       y: this.pressed ? 0.93 : 1,

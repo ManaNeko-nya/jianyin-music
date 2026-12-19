@@ -68,6 +68,14 @@ export class AppNavStore {
     this.syncDetail();
   }
 
+  /** 回到页签根页面，用于改密后退出登录这类需要跨层返回的场景。 */
+  popToRoot(): void {
+    if (this.mainStack.size() > 0) {
+      this.mainStack.clear();
+    }
+    this.syncDetail();
+  }
+
   private push(route: string): void {
     this.mainStack.pushPathByName(route, undefined);
     this.syncDetail();
@@ -123,6 +131,10 @@ export class AppNavStore {
   /** 「我的」页顶部账户卡片：账户资料与安全设置。 */
   openAccount(): void {
     this.push('account');
+  }
+
+  openPassword(): void {
+    this.push('account/password');
   }
 
   /** 未登录时点「去登录」跳到我的页签。 */

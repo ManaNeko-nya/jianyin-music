@@ -3,7 +3,7 @@ import { MusicRepository } from '../../data/MusicRepository';
 import { errText } from '../../data/Json';
 import { Theme, Typo, withAlpha } from '../Theme';
 import {
-  InkText, Kicker, Hairline, InkButton, TextAction, UnderlinedField, AppTopBar,
+  InkText, Hairline, InkButton, TextAction, UnderlinedField, AppTopBar,
 } from '../Components';
 import { InkGlyph } from '../Icons';
 import { SignedImage } from '../SignedImage';
@@ -11,20 +11,16 @@ import { SecondaryTitleBar } from '../TopBar';
 import { AppNav } from '../AppNav';
 import { AppUI, TopBarState } from '../AppState';
 import { AccountViewModel } from '../ScreenViewModels';
-import { IS_HARMONY } from '../../platform/BridgeClient';
 import { pickImage, PickedImage } from '../../platform/ImagePicker';
 import { PROVIDER_JIANYIN } from '../../data/ProviderTypes';
+import { SettingRow } from './SettingsScreens';
 
-/** 账户资料：昵称、头像、修改密码与退出登录；从「我的」页顶部账户卡进入。 */
+/** 账户资料：头像、昵称与修改密码入口；从「我的」页顶部账户卡进入。 */
 @ComponentV2
 export struct AccountScreen {
   @Local vm: AccountViewModel = new AccountViewModel();
   @Local user: User | null = Session.user;
   @Local nickname: string = '';
-  @Local oldPassword: string = '';
-  @Local newPassword: string = '';
-  @Local confirmPassword: string = '';
-  @Local passwordHint: string = '';
   @Local avatarBusy: boolean = false;
   @Local bar: TopBarState = new TopBarState();
 
@@ -66,7 +62,7 @@ export struct AccountScreen {
   }
 
   private chooseAvatar(): void {
-    if (this.avatarBusy || !IS_HARMONY) {
+    if (this.avatarBusy) {
       return;
     }
     this.avatarBusy = true;
@@ -103,38 +99,6 @@ export struct AccountScreen {
       });
   }
 
-  private submitPassword(): void {
-    if (this.vm.savingPassword) {
-      return;
-    }
-    if (this.oldPassword.length === 0) {
-      this.passwordHint = '请输入原密码';
-      return;
-    }
-    if (this.newPassword.length < 8) {
-      this.passwordHint = '新密码至少 8 位';
-      return;
-    }
-    if (this.newPassword !== this.confirmPassword) {
-      this.passwordHint = '两次输入的新密码不一致';
-      return;
-    }
-    if (this.newPassword === this.oldPassword) {
-      this.passwordHint = '新密码不能与原密码相同';
-      return;
-    }
-    this.passwordHint = '';
-    AppUI.keyboardHide();
-    this.vm.changePassword(this.oldPassword, this.newPassword).then((ok: boolean): void => {
-      if (!ok) {
-        return;
-      }
-      AppUI.toast('密码已修改，请重新登录');
-      MusicRepository.logout();
-      AppNav.pop();
-    });
-  }
-
   @Builder
   private avatarBlock() {
     Column({ space: 0 }) {
@@ -154,7 +118,7 @@ export struct AccountScreen {
       .width(96)
       .height(96)
 
-      if (IS_HARMONY && Session.providerKind === PROVIDER_JIANYIN) {
+      if (Session.providerKind === PROVIDER_JIANYIN) {
         Row().height(8)
         TextAction({
           text: this.avatarBusy ? '正在上传…' : '更换头像',
@@ -184,7 +148,7 @@ export struct AccountScreen {
     .alignItems(HorizontalAlign.Center)
   }
 
-  /** 昵称与密码只属于 GuoBeng 后端；Navidrome 走服务端自己的账号体系。 */
+  /** 头像与昵称在这里改；密码属于账号安全，放到二级页面。 */
   @Builder
   private profileEditor() {
     Column({ space: 0 }) {
@@ -205,64 +169,15 @@ export struct AccountScreen {
         onTap: (): void => this.saveNickname(),
         isEnabled: this.nickname.trim().length > 0,
         loading: this.vm.savingProfile,
-        quiet: true,
       })
 
       Row().height(30)
-      Kicker({ text: '修改密码' })
-      Row().height(4)
       Hairline()
-      UnderlinedField({
-        value: this.oldPassword,
-        onValueChange: (v: string): void => {
-          this.oldPassword = v;
-        },
-        label: '原密码',
-        placeholder: '输入当前密码',
-        isPassword: true,
-        enterKey: EnterKeyType.Next,
-      })
-      Row().height(16)
-      UnderlinedField({
-        value: this.newPassword,
-        onValueChange: (v: string): void => {
-          this.newPassword = v;
-        },
-        label: '新密码',
-        placeholder: '至少 8 位，字母/数字/大小写至少两类',
-        isPassword: true,
-        enterKey: EnterKeyType.Next,
-      })
-      Row().height(16)
-      UnderlinedField({
-        value: this.confirmPassword,
-        onValueChange: (v: string): void => {
-          this.confirmPassword = v;
-        },
-        label: '确认新密码',
-        placeholder: '再输入一次新密码',
-        isPassword: true,
-        enterKey: EnterKeyType.Done,
-        onImeAction: (): void => this.submitPassword(),
-      })
-      if (this.passwordHint.length > 0) {
-        Row().height(10)
-        InkText({ text: this.passwordHint, style: Typo.bodySmall, color: Theme.ink.danger })
-      }
-      Row().height(14)
-      InkButton({
-        text: '修改密码',
-        onTap: (): void => this.submitPassword(),
-        isEnabled: this.oldPassword.length > 0 && this.newPassword.length > 0 &&
-          this.confirmPassword.length > 0,
-        loading: this.vm.savingPassword,
-        quiet: true,
-      })
-      Row().height(8)
-      InkText({
-        text: '修改成功后所有设备都需要重新登录。',
-        style: Typo.bodySmall,
-        color: Theme.ink.inkMuted,
+      SettingRow({
+        icon: 'lock',
+        title: '修改密码',
+        subtitle: '输入原密码后设置新密码',
+        onTap: (): void => AppNav.openPassword(),
       })
     }
     .width('100%')
@@ -324,6 +239,128 @@ export struct AccountScreen {
       .height('100%')
 
       SecondaryTitleBar({ title: '账户', bar: this.bar })
+    }
+    .width('100%')
+    .height('100%')
+    .backgroundColor(Theme.ink.canvas)
+  }
+}
+
+/** 修改密码：账户页的二级页面，只放密码相关设置。 */
+@ComponentV2
+export struct PasswordScreen {
+  @Local vm: AccountViewModel = new AccountViewModel();
+  @Local oldPassword: string = '';
+  @Local newPassword: string = '';
+  @Local confirmPassword: string = '';
+  @Local passwordHint: string = '';
+  @Local bar: TopBarState = new TopBarState();
+
+  private submit(): void {
+    if (this.vm.savingPassword) {
+      return;
+    }
+    if (this.oldPassword.length === 0) {
+      this.passwordHint = '请输入原密码';
+      return;
+    }
+    if (this.newPassword.length < 8) {
+      this.passwordHint = '新密码至少 8 位';
+      return;
+    }
+    if (this.newPassword !== this.confirmPassword) {
+      this.passwordHint = '两次输入的新密码不一致';
+      return;
+    }
+    if (this.newPassword === this.oldPassword) {
+      this.passwordHint = '新密码不能与原密码相同';
+      return;
+    }
+    this.passwordHint = '';
+    AppUI.keyboardHide();
+    this.vm.changePassword(this.oldPassword, this.newPassword).then((ok: boolean): void => {
+      if (!ok) {
+        return;
+      }
+      AppUI.toast('密码已修改，请重新登录');
+      MusicRepository.logout();
+      AppNav.popToRoot();
+    });
+  }
+
+  build() {
+    Stack({ alignContent: Alignment.TopStart }) {
+      Column({ space: 0 }) {
+        Scroll() {
+          Column({ space: 0 }) {
+            Row().height(AppTopBar.contentTop())
+            Row().height(12)
+            UnderlinedField({
+              value: this.oldPassword,
+              onValueChange: (v: string): void => {
+                this.oldPassword = v;
+              },
+              label: '原密码',
+              placeholder: '输入当前密码',
+              isPassword: true,
+              enterKey: EnterKeyType.Next,
+            })
+            Row().height(16)
+            UnderlinedField({
+              value: this.newPassword,
+              onValueChange: (v: string): void => {
+                this.newPassword = v;
+              },
+              label: '新密码',
+              placeholder: '至少 8 位，字母/数字/大小写至少两类',
+              isPassword: true,
+              enterKey: EnterKeyType.Next,
+            })
+            Row().height(16)
+            UnderlinedField({
+              value: this.confirmPassword,
+              onValueChange: (v: string): void => {
+                this.confirmPassword = v;
+              },
+              label: '确认新密码',
+              placeholder: '再输入一次新密码',
+              isPassword: true,
+              enterKey: EnterKeyType.Done,
+              onImeAction: (): void => this.submit(),
+            })
+            if (this.passwordHint.length > 0) {
+              Row().height(10)
+              InkText({ text: this.passwordHint, style: Typo.bodySmall, color: Theme.ink.danger })
+            }
+            Row().height(18)
+            InkButton({
+              text: '修改密码',
+              onTap: (): void => this.submit(),
+              isEnabled: this.oldPassword.length > 0 && this.newPassword.length > 0 &&
+                this.confirmPassword.length > 0,
+              loading: this.vm.savingPassword,
+            })
+            Row().height(10)
+            InkText({
+              text: '修改成功后所有设备都需要重新登录。',
+              style: Typo.bodySmall,
+              color: Theme.ink.inkMuted,
+            })
+            Row().height(26 + AppNav.floatClearance)
+          }
+          .width('100%')
+          .padding({ left: 22, right: 22 })
+          .alignItems(HorizontalAlign.Start)
+        }
+        .layoutWeight(1)
+        .width('100%')
+        .align(Alignment.Top)
+        .scrollBar(BarState.Off)
+      }
+      .width('100%')
+      .height('100%')
+
+      SecondaryTitleBar({ title: '修改密码', bar: this.bar })
     }
     .width('100%')
     .height('100%')

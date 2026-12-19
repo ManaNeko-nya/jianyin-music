@@ -16,7 +16,7 @@ import { LibraryScreen } from './screens/LibraryScreen';
 import { PlaylistsScreen } from './screens/PlaylistsScreen';
 import { PlaylistScreen } from './screens/PlaylistScreen';
 import { ProfileScreen, LoginScreen } from './screens/ProfileScreen';
-import { AccountScreen } from './screens/AccountScreen';
+import { AccountScreen, PasswordScreen } from './screens/AccountScreen';
 import {
   AboutScreen, LicensesScreen, NetworkSettingsScreen, PlaybackSettingsScreen, SettingsHomeScreen,
   ThemeSettingsScreen,
@@ -239,6 +239,8 @@ export struct MusicRoot {
           LoginScreen()
         } else if (name === 'account') {
           AccountScreen()
+        } else if (name === 'account/password') {
+          PasswordScreen()
         } else if (name === 'settings') {
           SettingsHomeScreen()
         } else if (name === 'settings/network') {

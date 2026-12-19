@@ -1,6 +1,8 @@
 // @ts-nocheck
-// 相册选图：只在用户点「更换头像」时才加载系统模块，避免影响不支持的平台启动。
+// 选图：鸿蒙用系统相册，Android 走平台桥打开系统文件选择器（壳层已缩图并转 base64）。
 import { fileIo as fs } from '@kit.CoreFileKit';
+import { util } from '@kit.ArkTS';
+import { IS_ANDROID, requestAndroidImagePick, setPickedImageHandler } from './BridgeClient';
 
 /** 头像上限；超过后压缩交给服务端不现实，直接提示用户换一张。 */
 const MAX_AVATAR_BYTES: number = 10 * 1024 * 1024;
@@ -17,7 +19,37 @@ export class PickedImage {
   }
 }
 
-export async function pickImage(): Promise<PickedImage | null> {
+export function pickImage(): Promise<PickedImage | null> {
+  return IS_ANDROID ? pickImageAndroid() : pickImageHarmony();
+}
+
+function pickImageAndroid(): Promise<PickedImage | null> {
+  return new Promise<PickedImage | null>((resolve, reject) => {
+    setPickedImageHandler((data: string, name: string, mime: string): void => {
+      setPickedImageHandler(null);
+      // 空 base64 代表用户在系统选择器里取消了。
+      if (data.length === 0) {
+        resolve(null);
+        return;
+      }
+      try {
+        const bytes = new util.Base64Helper().decodeSync(data);
+        const buffer = new ArrayBuffer(bytes.length);
+        new Uint8Array(buffer).set(bytes);
+        resolve(new PickedImage(buffer, name.length > 0 ? name : 'avatar.jpg',
+          mime.length > 0 ? mime : 'image/jpeg'));
+      } catch (err) {
+        reject(new Error('更换头像失败'));
+      }
+    });
+    if (!requestAndroidImagePick()) {
+      setPickedImageHandler(null);
+      reject(new Error('更换头像失败'));
+    }
+  });
+}
+
+async function pickImageHarmony(): Promise<PickedImage | null> {
   const module = await import('@ohos.file.photoAccessHelper');
   const helper = module.photoAccessHelper !== undefined ? module.photoAccessHelper : module.default;
   const picker = new helper.PhotoViewPicker();

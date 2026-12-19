@@ -545,8 +545,8 @@
       "value": "简音"
     },
     {
-      "name": "s_version_1_0_0",
-      "value": "版本 1.0.0"
+      "name": "s_version_1_1_0",
+      "value": "版本 1.1.0"
     },
     {
       "name": "s_a_music_frontend_that_feels_closer_to_a_mainstre",
@@ -903,6 +903,266 @@
     {
       "name": "s_guobeng_backend",
       "value": "GuoBeng 后端"
+    },
+    {
+      "name": "s_settings_network_desc",
+      "value": "服务类型、服务器地址、IP 协议与兜底 DNS"
+    },
+    {
+      "name": "s_playback_settings",
+      "value": "播放设置"
+    },
+    {
+      "name": "s_playback_settings_desc",
+      "value": "播放页与小窗的封面取色"
+    },
+    {
+      "name": "s_theme_settings",
+      "value": "主题设置"
+    },
+    {
+      "name": "s_theme_settings_desc",
+      "value": "深浅色外观与界面语言"
+    },
+    {
+      "name": "s_licenses",
+      "value": "开源协议"
+    },
+    {
+      "name": "s_licenses_desc",
+      "value": "开源项目与许可信息"
+    },
+    {
+      "name": "s_about_app",
+      "value": "关于软件"
+    },
+    {
+      "name": "s_about_app_desc",
+      "value": "版本与客户端信息"
+    },
+    {
+      "name": "s_network_settings",
+      "value": "网络设置"
+    },
+    {
+      "name": "s_sign_out_before_switching",
+      "value": "请先在账户页退出登录，再切换服务类型"
+    },
+    {
+      "name": "s_network_locked",
+      "value": "已登录状态下不能切换服务类型，修改服务器地址后需要重新登录。"
+    },
+    {
+      "name": "s_network_hint_subsonic",
+      "value": "填 Navidrome/Subsonic 的根地址，默认端口通常是 4533，不要带 /rest"
+    },
+    {
+      "name": "s_network_hint_guobeng",
+      "value": "真机填电脑的局域网 IP 和端口，例如 http://your-server:8000"
+    },
+    {
+      "name": "s_ip_protocol",
+      "value": "IP 协议"
+    },
+    {
+      "name": "s_ip_both",
+      "value": "两者都要"
+    },
+    {
+      "name": "s_ipv4",
+      "value": "IPv4"
+    },
+    {
+      "name": "s_ipv6",
+      "value": "IPv6"
+    },
+    {
+      "name": "s_ip_protocol_desc",
+      "value": "解析服务器域名时优先使用的地址族；「两者都要」会在设备有可用 IPv6 时优先使用 IPv6。"
+    },
+    {
+      "name": "s_domain_resolution",
+      "value": "域名解析"
+    },
+    {
+      "name": "s_dns_ali",
+      "value": "阿里 DNS"
+    },
+    {
+      "name": "s_dns_tencent",
+      "value": "腾讯 DNS"
+    },
+    {
+      "name": "s_doh_endpoint",
+      "value": "DoH 地址"
+    },
+    {
+      "name": "s_fallback_dns",
+      "value": "兜底 DNS 服务器"
+    },
+    {
+      "name": "s_dns_desc",
+      "value": "系统 DNS 解析失败时，先用 DoH 地址查询服务器 IP，再通过这些 DNS 兜底访问；多个地址用逗号分隔。"
+    },
+    {
+      "name": "s_network_saved",
+      "value": "网络设置已保存"
+    },
+    {
+      "name": "s_cover_color",
+      "value": "封面取色"
+    },
+    {
+      "name": "s_average_color",
+      "value": "平均色"
+    },
+    {
+      "name": "s_vivid_color",
+      "value": "鲜艳色"
+    },
+    {
+      "name": "s_average_color_desc",
+      "value": "整张封面的平均值，颜色更柔和"
+    },
+    {
+      "name": "s_vivid_color_desc",
+      "value": "提取封面最鲜明的颜色，底色更有辨识度"
+    },
+    {
+      "name": "s_cover_color_desc",
+      "value": "取色结果同时用于播放页背景与迷你播放条；浅色封面会自动改用浅色底与深色文字。"
+    },
+    {
+      "name": "s_this_project",
+      "value": "本项目"
+    },
+    {
+      "name": "s_license_body",
+      "value": "简音客户端以 MIT 许可证开源，你可以自由使用、修改和分发，但需要保留版权声明与许可声明。"
+    },
+    {
+      "name": "s_license_link_hint",
+      "value": "开源许可见「设置 → 开源协议」。"
+    },
+    {
+      "name": "s_account_title",
+      "value": "账户"
+    },
+    {
+      "name": "s_save_nickname",
+      "value": "保存昵称"
+    },
+    {
+      "name": "s_nickname_placeholder",
+      "value": "显示在评论和账户卡片上"
+    },
+    {
+      "name": "s_nickname_required",
+      "value": "昵称不能为空"
+    },
+    {
+      "name": "s_nickname_updated",
+      "value": "昵称已更新"
+    },
+    {
+      "name": "s_change_avatar",
+      "value": "更换头像"
+    },
+    {
+      "name": "s_uploading",
+      "value": "正在上传…"
+    },
+    {
+      "name": "s_avatar_updated",
+      "value": "头像已更新"
+    },
+    {
+      "name": "s_avatar_failed",
+      "value": "更换头像失败"
+    },
+    {
+      "name": "s_account_readonly",
+      "value": "Navidrome/Subsonic 的账号资料由服务器维护，客户端只支持查看。"
+    },
+    {
+      "name": "s_change_password",
+      "value": "修改密码"
+    },
+    {
+      "name": "s_change_password_desc",
+      "value": "输入原密码后设置新密码"
+    },
+    {
+      "name": "s_old_password",
+      "value": "原密码"
+    },
+    {
+      "name": "s_enter_current_password",
+      "value": "输入当前密码"
+    },
+    {
+      "name": "s_enter_old_password",
+      "value": "请输入原密码"
+    },
+    {
+      "name": "s_new_password",
+      "value": "新密码"
+    },
+    {
+      "name": "s_new_password_hint",
+      "value": "至少 8 位，字母/数字/大小写至少两类"
+    },
+    {
+      "name": "s_new_password_too_short",
+      "value": "新密码至少 8 位"
+    },
+    {
+      "name": "s_confirm_new_password",
+      "value": "确认新密码"
+    },
+    {
+      "name": "s_confirm_new_password_placeholder",
+      "value": "再输入一次新密码"
+    },
+    {
+      "name": "s_password_mismatch",
+      "value": "两次输入的新密码不一致"
+    },
+    {
+      "name": "s_password_same_as_old",
+      "value": "新密码不能与原密码相同"
+    },
+    {
+      "name": "s_password_changed_relogin",
+      "value": "修改成功后所有设备都需要重新登录。"
+    },
+    {
+      "name": "s_password_changed",
+      "value": "密码已修改，请重新登录"
+    },
+    {
+      "name": "s_my_stats",
+      "value": "我的数据"
+    },
+    {
+      "name": "s_uploaded_songs",
+      "value": "已上传歌曲"
+    },
+    {
+      "name": "s_playlist_tracks",
+      "value": "歌单内歌曲"
+    },
+    {
+      "name": "s_settings_desc_profile",
+      "value": "网络、播放、主题、开源协议与关于"
+    },
+    {
+      "name": "s_sign_in_sync_desc",
+      "value": "登录后即可同步你的歌单与收藏。"
+    },
+    {
+      "name": "s_enter_server_in_settings",
+      "value": "请先在「设置 → 网络设置」中填写服务器地址"
     }
   ]
 }

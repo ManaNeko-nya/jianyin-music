@@ -67,7 +67,7 @@ export struct SettingsHomeScreen {
               icon: 'info',
               title: '关于软件',
               subtitle: '版本与客户端信息',
-              trailingVersion: '1.0.0',
+              trailingVersion: '1.1.0',
               onTap: (): void => AppNav.openAbout(),
             })
             Hairline()
@@ -239,7 +239,7 @@ export struct NetworkSettingsScreen {
             .width('100%')
             Row().height(6)
             InkText({
-              text: '解析服务器域名时使用哪一族地址；「两者都要」在设备有可用 IPv6 时优先 IPv6。仅鸿蒙端生效。',
+              text: '解析服务器域名时优先使用的地址族；「两者都要」会在设备有可用 IPv6 时优先使用 IPv6。',
               style: Typo.bodySmall,
               color: Theme.ink.inkMuted,
             })
@@ -497,7 +497,7 @@ export struct LicensesScreen {
         if (license.length > 0) {
           InkText({ text: license, style: Typo.labelSmall, color: Theme.ink.inkMuted })
         }
-        Hyperlink(url, '打开 GitHub')
+        Hyperlink(url, L10n.tr('打开 GitHub'))
           .color(Theme.ink.accent)
       }
       .width('100%')
@@ -582,7 +582,7 @@ export struct AboutScreen {
             .height(96)
             Row().height(20)
             InkText({ text: '简音', style: Typo.displaySmall, color: Theme.ink.ink })
-            InkText({ text: '版本 1.0.0', style: Typo.bodyMedium, color: Theme.ink.inkMuted })
+            InkText({ text: '版本 1.1.0', style: Typo.bodyMedium, color: Theme.ink.inkMuted })
             Row().height(24)
             InkText({
               text: '使用体验更像常规流媒体的音乐前端APP',

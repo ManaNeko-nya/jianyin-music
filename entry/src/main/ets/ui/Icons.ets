@@ -129,7 +129,8 @@ export function iconRes(name: IconName): Resource {
     case 'lyrics':
       return $r('sys.symbol.lyrics_square');
     case 'speed':
-      return $r('sys.symbol.speed_multiple');
+      // 播放三角：倍速、播放设置共用，避免系统符号在部分设备上显示成文字。
+      return $r('sys.symbol.play_fill');
     case 'orderPlay':
       return $r('sys.symbol.order_play');
     case 'loopList':
