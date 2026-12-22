@@ -67,7 +67,7 @@ export struct SettingsHomeScreen {
               icon: 'info',
               title: '关于软件',
               subtitle: '版本与客户端信息',
-              trailingVersion: '1.1.0',
+              trailingVersion: '1.1.1',
               onTap: (): void => AppNav.openAbout(),
             })
             Hairline()
@@ -582,7 +582,7 @@ export struct AboutScreen {
             .height(96)
             Row().height(20)
             InkText({ text: '简音', style: Typo.displaySmall, color: Theme.ink.ink })
-            InkText({ text: '版本 1.1.0', style: Typo.bodyMedium, color: Theme.ink.inkMuted })
+            InkText({ text: '版本 1.1.1', style: Typo.bodyMedium, color: Theme.ink.inkMuted })
             Row().height(24)
             InkText({
               text: '使用体验更像常规流媒体的音乐前端APP',

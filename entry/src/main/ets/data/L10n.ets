@@ -137,7 +137,7 @@ export class L10n {
     ['没有找到歌曲', 's_no_songs_found'],
     ['打开 GitHub', 's_open_github'],
     ['简音', 's_jianyin'],
-    ['版本 1.1.0', 's_version_1_1_0'],
+    ['版本 1.1.1', 's_version_1_1_1'],
     ['使用体验更像常规流媒体的音乐前端APP', 's_a_music_frontend_that_feels_closer_to_a_mainstre'],
     ['简音希望把自托管音乐库的使用体验做得像日常流媒体一样顺手：打开就能看到封面、推荐、专辑和艺人，播放、队列、歌词、搜索、歌单都在熟悉的位置。界面克制、动画流畅、信息层级清楚；音乐数据留在自己的服务器上，不绑定云账号，也不锁定单一后端。GuoBeng 与 Navidrome/Subsonic 都可以接入，未开放登录的服务器也可以用游客模式直接浏览。', 's_our_philosophy_is_to_make_the_experience_feel_cl'],
     ['开源后端', 's_open_source_backends'],
