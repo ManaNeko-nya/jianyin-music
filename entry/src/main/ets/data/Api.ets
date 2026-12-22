@@ -1,4 +1,5 @@
 import { http } from '@kit.NetworkKit';
+import { util } from '@kit.ArkTS';
 import { Session, User } from './Session';
 import { JObj, parseJson, jObj, jStr, Mutex, errText } from './Json';
 import { AppDns } from './AppDns';
@@ -71,18 +72,16 @@ export class ApiClient {
   /** multipart 上传单个文件；401 时与普通请求一样刷新一次令牌。 */
   async uploadFile(path: string, params: Map<string, string>, fieldName: string, fileName: string,
     contentType: string, data: ArrayBuffer): Promise<JObj> {
-    const form: http.MultiFormData[] = [{
-      name: fieldName,
-      contentType: contentType,
-      remoteFileName: fileName,
-      data: data,
-    }];
+    // 自己拼 multipart 体：`multiFormDataList` 在部分平台实现不一致，服务端会解析失败。
+    const boundary = `----JianYinForm${Date.now().toString(16)}`;
+    const body = buildMultipartBody(boundary, fieldName, safeFileName(fileName, contentType),
+      contentType, data);
     const url = this.buildUrl(path, params);
     const tokenUsed = Session.accessToken;
-    let response = await this.executeMultipart(url, tokenUsed, form);
+    let response = await this.executeUpload(url, tokenUsed, body, boundary);
     if (response.status === 401 && Session.refreshToken.length > 0) {
       await this.refreshAccessToken(tokenUsed);
-      response = await this.executeMultipart(url, Session.accessToken, form);
+      response = await this.executeUpload(url, Session.accessToken, body, boundary);
     }
     const parsed = this.parse(response, true);
     return (parsed instanceof Object && !(parsed instanceof Array)) ? parsed as JObj : {} as JObj;
@@ -268,13 +267,14 @@ export class ApiClient {
     }
   }
 
-  private async executeMultipart(url: string, token: string,
-    form: http.MultiFormData[]): Promise<RawResponse> {
+  private async executeUpload(url: string, token: string, body: ArrayBuffer,
+    boundary: string): Promise<RawResponse> {
     await AppDns.ensure(Session.baseUrl);
     const client = http.createHttp();
     try {
       const header: Record<string, string> = {
         'Accept': 'application/json',
+        'Content-Type': `multipart/form-data; boundary=${boundary}`,
       };
       if (token.length > 0) {
         header['Authorization'] = `Bearer ${token}`;
@@ -286,7 +286,7 @@ export class ApiClient {
         connectTimeout: 15000,
         readTimeout: 120000,
         usingCache: false,
-        multiFormDataList: form,
+        extraData: body,
       };
       AppDns.applyTo(options);
       const resp = await client.request(url, options);
@@ -315,6 +315,38 @@ function hostOf(url: string): string {
     return url;
   }
   return m[1];
+}
+
+/** 拼一段 multipart 体，字段名、文件名都按服务端要求放在 Content-Disposition 里。 */
+function buildMultipartBody(boundary: string, fieldName: string, fileName: string,
+  contentType: string, data: ArrayBuffer): ArrayBuffer {
+  const encoder = new util.TextEncoder();
+  const head = encoder.encodeInto(`--${boundary}\r\n` +
+    `Content-Disposition: form-data; name="${fieldName}"; filename="${fileName}"\r\n` +
+    `Content-Type: ${contentType}\r\n\r\n`);
+  const tail = encoder.encodeInto(`\r\n--${boundary}--\r\n`);
+  const payload = new Uint8Array(data);
+  const body = new Uint8Array(head.length + payload.length + tail.length);
+  body.set(head, 0);
+  body.set(payload, head.length);
+  body.set(tail, head.length + payload.length);
+  return body.buffer;
+}
+
+/** 文件名只保留可打印 ASCII，缺扩展名时按 MIME 补；服务端按扩展名判断图片格式。 */
+function safeFileName(name: string, contentType: string): string {
+  let out = name.replace(/[^\x20-\x7E]/g, '_').replace(/["\\]/g, '_').trim();
+  if (out.length === 0) {
+    out = 'upload';
+  }
+  if (out.lastIndexOf('.') <= 0) {
+    const lower = contentType.toLowerCase();
+    const ext = lower.indexOf('png') >= 0 ? '.png'
+      : lower.indexOf('webp') >= 0 ? '.webp'
+        : lower.indexOf('gif') >= 0 ? '.gif' : '.jpg';
+    out += ext;
+  }
+  return out;
 }
 
 export const Api: ApiClient = new ApiClient();
