@@ -19,6 +19,8 @@ import {
   ProviderKind, PROVIDER_JIANYIN, PROVIDER_SUBSONIC,
 } from '../../data/ProviderTypes';
 import { AppModalSheet } from '../AppModalSheet';
+import { MediaCache, CacheStats } from '../../data/MediaCache';
+import { ImageCache } from '../../data/ImageCache';
 
 /** 设置主入口：只做菜单，具体选项都在各自的二级页面。 */
 @ComponentV2
@@ -57,6 +59,13 @@ export struct SettingsHomeScreen {
             })
             Hairline()
             SettingRow({
+              icon: 'delete',
+              title: '缓存管理',
+              subtitle: '已听过的歌曲与已加载过的封面缓存',
+              onTap: (): void => AppNav.openCacheSettings(),
+            })
+            Hairline()
+            SettingRow({
               icon: 'checklist',
               title: '开源协议',
               subtitle: '开源项目与许可信息',
@@ -67,7 +76,7 @@ export struct SettingsHomeScreen {
               icon: 'info',
               title: '关于软件',
               subtitle: '版本与客户端信息',
-              trailingVersion: '1.1.1',
+              trailingVersion: '1.1.2',
               onTap: (): void => AppNav.openAbout(),
             })
             Hairline()
@@ -530,13 +539,43 @@ export struct LicensesScreen {
             })
 
             Row().height(26)
-            Kicker({ text: '开源项目' })
+            Kicker({ text: '版权声明' })
+            Row().height(8)
+            InkText({
+              text: 'Copyright © 2026 简音 / JianYin contributors\n\n本软件及其源代码依据 MIT 许可证发布。任何分发、修改或再发布均须保留上述版权声明及本许可声明；软件按“原样”提供，不附带任何明示或暗示的担保。',
+              style: Typo.bodyMedium,
+              color: Theme.ink.inkSoft,
+            })
+
+            Row().height(26)
+            Kicker({ text: '开源项目与引用' })
             Row().height(10)
             this.projectLink('简音客户端', 'https://github.com/ManaNeko-nya/jianyin-music', 'MIT')
             Row().height(14)
             this.projectLink('GuoBeng 后端', 'https://github.com/ManaNeko-nya/guobeng-music-backend', 'MIT')
             Row().height(14)
             this.projectLink('Navidrome', 'https://github.com/navidrome/navidrome', 'GPL-3.0')
+            Row().height(14)
+            this.projectLink('OpenHarmony / HarmonyOS SDK', 'https://gitee.com/openharmony', 'Apache-2.0')
+            Row().height(14)
+            this.projectLink('ArkUI-X 跨平台框架', 'https://gitee.com/arkui-x', 'Apache-2.0')
+            Row().height(14)
+            this.projectLink('Android Open Source Project', 'https://source.android.com', 'Apache-2.0')
+            Row().height(14)
+            this.projectLink('OpenSubsonic / Subsonic API', 'https://opensubsonic.netlify.app', '规范引用')
+            Row().height(14)
+            this.projectLink('Hypium 测试框架', 'https://gitee.com/openharmony/testfwk_arkxtest', 'Apache-2.0')
+            Row().height(14)
+            this.projectLink('Hamock 测试辅助库', 'https://gitee.com/openharmony/testfwk_arkxtest', 'Apache-2.0')
+
+            Row().height(22)
+            Kicker({ text: '第三方组件说明' })
+            Row().height(8)
+            InkText({
+              text: '以上项目仅作为平台、协议或测试工具被引用，其著作权归各自作者所有，并分别适用其仓库中声明的开源许可证。Navidrome 与本项目无隶属关系；接入 Subsonic/OpenSubsonic 兼容服务端仅表示协议兼容，不代表对相关商标或作品的认领。',
+              style: Typo.bodySmall,
+              color: Theme.ink.inkMuted,
+            })
 
             Row().height(26 + AppNav.floatClearance)
           }
@@ -582,7 +621,7 @@ export struct AboutScreen {
             .height(96)
             Row().height(20)
             InkText({ text: '简音', style: Typo.displaySmall, color: Theme.ink.ink })
-            InkText({ text: '版本 1.1.1', style: Typo.bodyMedium, color: Theme.ink.inkMuted })
+            InkText({ text: '版本 1.1.2', style: Typo.bodyMedium, color: Theme.ink.inkMuted })
             Row().height(24)
             InkText({
               text: '使用体验更像常规流媒体的音乐前端APP',
@@ -618,6 +657,117 @@ export struct AboutScreen {
       .height('100%')
 
       SecondaryTitleBar({ title: '关于软件', bar: this.bar })
+    }
+    .width('100%')
+    .height('100%')
+    .backgroundColor(Theme.ink.canvas)
+  }
+}
+
+/** 缓存管理：查看封面与歌曲磁盘缓存占用，并支持一键清理。 */
+@ComponentV2
+export struct CacheSettingsScreen {
+  @Local bar: TopBarState = new TopBarState();
+  @Local stats: CacheStats = { artworkCount: 0, artworkBytes: 0, audioCount: 0, audioBytes: 0 };
+  @Local clearing: boolean = false;
+
+  aboutToAppear(): void {
+    this.refresh();
+  }
+
+  private refresh(): void {
+    this.stats = MediaCache.stats();
+  }
+
+  private formatBytes(bytes: number): string {
+    if (bytes < 1024) {
+      return `${bytes} B`;
+    }
+    if (bytes < 1024 * 1024) {
+      return `${(bytes / 1024).toFixed(1)} KB`;
+    }
+    return `${(bytes / 1024 / 1024).toFixed(1)} MB`;
+  }
+
+  private clearAll(): void {
+    if (this.clearing) {
+      return;
+    }
+    this.clearing = true;
+    try {
+      MediaCache.clear();
+      ImageCache.clearMemory();
+      this.refresh();
+      AppUI.toast('缓存已清理');
+    } catch (err) {
+      AppUI.toast('清理缓存失败');
+    }
+    this.clearing = false;
+  }
+
+  build() {
+    Stack({ alignContent: Alignment.TopStart }) {
+      Column({ space: 0 }) {
+        Scroll() {
+          Column({ space: 0 }) {
+            Row().height(AppTopBar.contentTop())
+            Row().height(12)
+            Kicker({ text: '已听过的歌曲' })
+            Row().height(6)
+            Hairline()
+            Row({ space: 0 }) {
+              Column({ space: 4 }) {
+                InkText({ text: '音频缓存', style: Typo.titleMedium, color: Theme.ink.ink })
+                InkText({ text: `${this.stats.audioCount} 首 · ${this.formatBytes(this.stats.audioBytes)}`, style: Typo.bodySmall, color: Theme.ink.inkMuted })
+              }
+              .alignItems(HorizontalAlign.Start)
+              .layoutWeight(1)
+            }
+            .width('100%')
+            .padding({ top: 15, bottom: 15 })
+            Hairline()
+            Row().height(22)
+            Kicker({ text: '已加载过的封面' })
+            Row().height(6)
+            Hairline()
+            Row({ space: 0 }) {
+              Column({ space: 4 }) {
+                InkText({ text: '封面缓存', style: Typo.titleMedium, color: Theme.ink.ink })
+                InkText({ text: `${this.stats.artworkCount} 张 · ${this.formatBytes(this.stats.artworkBytes)}`, style: Typo.bodySmall, color: Theme.ink.inkMuted })
+              }
+              .alignItems(HorizontalAlign.Start)
+              .layoutWeight(1)
+            }
+            .width('100%')
+            .padding({ top: 15, bottom: 15 })
+            Hairline()
+            Row().height(22)
+            InkText({
+              text: '播放过的歌曲与加载成功的封面会自动缓存在本机，下次播放或打开播放器时直接使用缓存，不再重复请求网络。清理后不会删除账号与设置。',
+              style: Typo.bodySmall,
+              color: Theme.ink.inkMuted,
+            })
+            Row().height(22)
+            InkButton({
+              text: '清理缓存',
+              onTap: (): void => this.clearAll(),
+              loading: this.clearing,
+            })
+            Row().height(26 + AppNav.floatClearance)
+          }
+          .width('100%')
+          .padding({ left: 22, right: 22 })
+          .alignItems(HorizontalAlign.Start)
+        }
+        .layoutWeight(1)
+        .width('100%')
+        .align(Alignment.Top)
+        .scrollBar(BarState.Off)
+      }
+      .width('100%')
+      .height('100%')
+
+      SecondaryTitleBar({ title: '缓存管理', bar: this.bar })
     }
     .width('100%')
     .height('100%')

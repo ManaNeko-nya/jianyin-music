@@ -1,9 +1,8 @@
 import { Session, SessionStore } from '../data/Session';
 import { Track } from '../data/Models';
 import { Player, PlayerState } from '../playback/PlayerEngine';
-import { averageColor, vividColor } from '../data/ArtworkColor';
+import { averageColorByPath, vividColorByPath } from '../data/ArtworkColor';
 import { AppSettings, AppSettingsStore, CoverColorMode } from '../data/AppSettings';
-import { MediaLinks } from '../data/MediaLinks';
 import { Theme, playerBaseColorFor } from './Theme';
 import { MiniPlayer, InkBottomDock, DockTab, AppTopBar } from './Components';
 import { PlayerOpen, PlayerOpenRequest, Backs, AppMetrics, BottomBar } from './AppState';
@@ -18,8 +17,8 @@ import { PlaylistScreen } from './screens/PlaylistScreen';
 import { ProfileScreen, LoginScreen } from './screens/ProfileScreen';
 import { AccountScreen, PasswordScreen } from './screens/AccountScreen';
 import {
-  AboutScreen, LicensesScreen, NetworkSettingsScreen, PlaybackSettingsScreen, SettingsHomeScreen,
-  ThemeSettingsScreen,
+  AboutScreen, CacheSettingsScreen, LicensesScreen, NetworkSettingsScreen, PlaybackSettingsScreen,
+  SettingsHomeScreen, ThemeSettingsScreen,
 } from './screens/SettingsScreens';
 import { SearchScreen } from './screens/SearchScreen';
 import { AlbumScreen } from './screens/AlbumScreen';
@@ -87,20 +86,21 @@ export struct MusicRoot {
       this.applyThemeColor(fallback);
       return;
     }
-    MediaLinks.imageUrl(path).then((url: string): void => {
-      if (AppSettings.coverColorMode === CoverColorMode.Average) {
-        averageColor(url).then((rgb: string | null): void => {
-          this.applyThemeColor(rgb !== null ? rgb : fallback);
-        });
-      } else {
-        vividColor(url).then((rgb: string | null): void => {
-          this.applyThemeColor(rgb !== null ? rgb : fallback);
-        });
-      }
-    }).catch((err: Object): void => {
-      console.error(`[media] 计算封面主色失败 ${path}: ${err}`);
-      this.applyThemeColor(fallback);
-    });
+    if (AppSettings.coverColorMode === CoverColorMode.Average) {
+      averageColorByPath(path).then((rgb: string | null): void => {
+        this.applyThemeColor(rgb !== null ? rgb : fallback);
+      }).catch((err: Object): void => {
+        console.error(`[media] 计算封面主色失败 ${path}: ${err}`);
+        this.applyThemeColor(fallback);
+      });
+    } else {
+      vividColorByPath(path).then((rgb: string | null): void => {
+        this.applyThemeColor(rgb !== null ? rgb : fallback);
+      }).catch((err: Object): void => {
+        console.error(`[media] 计算封面主色失败 ${path}: ${err}`);
+        this.applyThemeColor(fallback);
+      });
+    }
   }
 
   private applyThemeColor(color: string): void {
@@ -249,6 +249,8 @@ export struct MusicRoot {
           ThemeSettingsScreen()
         } else if (name === 'settings/playback') {
           PlaybackSettingsScreen()
+        } else if (name === 'settings/cache') {
+          CacheSettingsScreen()
         } else if (name === 'settings/licenses') {
           LicensesScreen()
         } else if (name === 'settings/about') {

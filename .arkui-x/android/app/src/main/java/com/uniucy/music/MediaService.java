@@ -56,11 +56,14 @@ public class MediaService extends Service {
     private AudioFocusRequest focusRequest;
     private boolean hasFocus;
     private boolean foreground;
+    private boolean resumeOnFocusGain;
+    private boolean pausedByTransientLoss;
 
     private String title = "";
     private String artist = "";
     private String album = "";
     private String artUrl = "";
+    private String artFile = "";
     private long duration;
     private long position;
     private boolean playing;
@@ -185,41 +188,55 @@ public class MediaService extends Service {
             playing = o.optBoolean("playing", playing);
             speed = (float) o.optDouble("speed", speed);
             String nextArt = o.optString("artUrl", "");
-            if (!nextArt.equals(artUrl)) {
+            String nextArtFile = o.optString("artFile", "");
+            if (!nextArt.equals(artUrl) || !nextArtFile.equals(artFile)) {
                 artUrl = nextArt;
+                artFile = nextArtFile;
                 artwork = null;
-                loadArtwork(nextArt);
+                loadArtwork(nextArtFile, nextArt);
             }
             if (playing && !wasPlaying) {
+                pausedByTransientLoss = false;
                 requestFocus();
             } else if (!playing && wasPlaying) {
-                abandonFocus();
+                if (!pausedByTransientLoss) {
+                    abandonFocus();
+                }
             }
         } catch (Throwable t) {
             Log.w(TAG, "bad update json", t);
         }
     }
 
-    private void loadArtwork(String url) {
-        if (url == null || url.isEmpty()) {
+    private void loadArtwork(String file, String url) {
+        if ((file == null || file.isEmpty()) && (url == null || url.isEmpty())) {
             return;
         }
         io.execute(() -> {
             Bitmap bitmap = null;
-            try {
-                HttpURLConnection conn = (HttpURLConnection) new URL(url).openConnection();
-                conn.setConnectTimeout(5000);
-                conn.setReadTimeout(5000);
-                try (InputStream in = conn.getInputStream()) {
-                    bitmap = BitmapFactory.decodeStream(in);
+            if (file != null && !file.isEmpty()) {
+                try {
+                    bitmap = BitmapFactory.decodeFile(file);
+                } catch (Throwable t) {
+                    Log.w(TAG, "artwork file failed", t);
                 }
-                conn.disconnect();
-            } catch (Throwable t) {
-                Log.w(TAG, "artwork failed", t);
+            }
+            if (bitmap == null && url != null && !url.isEmpty()) {
+                try {
+                    HttpURLConnection conn = (HttpURLConnection) new URL(url).openConnection();
+                    conn.setConnectTimeout(5000);
+                    conn.setReadTimeout(5000);
+                    try (InputStream in = conn.getInputStream()) {
+                        bitmap = BitmapFactory.decodeStream(in);
+                    }
+                    conn.disconnect();
+                } catch (Throwable t) {
+                    Log.w(TAG, "artwork failed", t);
+                }
             }
             Bitmap result = bitmap;
             main.post(() -> {
-                if (url.equals(artUrl)) {
+                if (url.equals(artUrl) && file.equals(artFile)) {
                     artwork = result;
                     publish();
                 }
@@ -332,8 +349,24 @@ public class MediaService extends Service {
             return;
         }
         AudioManager.OnAudioFocusChangeListener listener = change -> {
-            if (change <= AudioManager.AUDIOFOCUS_LOSS_TRANSIENT || change == AudioManager.AUDIOFOCUS_LOSS) {
-                AppBridgePlugin.dispatch("pause", 0);
+            if (change == AudioManager.AUDIOFOCUS_GAIN) {
+                if (resumeOnFocusGain) {
+                    resumeOnFocusGain = false;
+                    pausedByTransientLoss = false;
+                    AppBridgePlugin.dispatch("play", 0);
+                }
+            } else if (change == AudioManager.AUDIOFOCUS_LOSS) {
+                resumeOnFocusGain = false;
+                pausedByTransientLoss = false;
+                if (playing) {
+                    AppBridgePlugin.dispatch("pause", 0);
+                }
+            } else if (change <= AudioManager.AUDIOFOCUS_LOSS_TRANSIENT) {
+                if (playing) {
+                    resumeOnFocusGain = true;
+                    pausedByTransientLoss = true;
+                    AppBridgePlugin.dispatch("pause", 0);
+                }
             }
         };
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {

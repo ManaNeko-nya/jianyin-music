@@ -1,8 +1,12 @@
 ﻿import { media } from '@kit.MediaKit';
 import { common } from '@kit.AbilityKit';
 import { BusinessError } from '@kit.BasicServicesKit';
+import { fileIo } from '@kit.CoreFileKit';
+import { image } from '@kit.ImageKit';
 import { L10n } from '../data/L10n';
 import { MediaLinks } from '../data/MediaLinks';
+import { MediaCache } from '../data/MediaCache';
+import { ImageCache } from '../data/ImageCache';
 import { AppSettings, PlayMode } from '../data/AppSettings';
 import { Track } from '../data/Models';
 import { errText } from '../data/Json';
@@ -37,6 +41,12 @@ export class PlayerEngine {
   private trackListeners: Array<(track: Track | null) => void> = [];
   private lastTrackId: number = -1;
   private endHandled: boolean = false;
+  private loading: boolean = false;
+  private loadToken: number = 0;
+  private loadChain: Promise<void> = Promise.resolve();
+  private cachedFd: number = -1;
+  private interruptionPaused: boolean = false;
+  private fallbackCover: image.PixelMap | null = null;
 
   addTrackListener(fn: (track: Track | null) => void): void {
     this.trackListeners.push(fn);
@@ -65,6 +75,7 @@ export class PlayerEngine {
       AppSettings.setSpeed(savedSpeed);
     }
     this.state.playMode = AppSettings.playMode;
+    this.ensureFallbackCover();
     this.initSession();
   }
 
@@ -172,6 +183,15 @@ export class PlayerEngine {
       this.pushSessionPlaybackState();
     });
     this.system.attachInterrupt(player, (): void => {
+      this.interruptionPaused = this.state.isPlaying;
+      this.pauseInternal();
+    }, (): void => {
+      if (this.interruptionPaused) {
+        this.interruptionPaused = false;
+        this.resumeInternal();
+      }
+    }, (): void => {
+      this.interruptionPaused = false;
       this.pauseInternal();
     });
   }
@@ -230,9 +250,12 @@ export class PlayerEngine {
     }
     try {
       await player.pause();
-      this.syncPlaybackState();
     } catch (err) {
     }
+    // 系统音频中断时播放器可能已被底层静音/暂停，不能只依赖 stateChange，
+    // 这里主动把状态与系统播控同步为暂停，避免界面仍显示正在播放。
+    this.state.isPlaying = false;
+    this.pushSessionPlaybackState();
   }
 
   private async resumeInternal(): Promise<void> {
@@ -348,7 +371,7 @@ export class PlayerEngine {
 
   /** 一曲结束：completed 与 endOfStream 可能都到达，用标志去重。 */
   private onTrackEnded(): void {
-    if (this.endHandled) {
+    if (this.endHandled || this.loading) {
       return;
     }
     this.endHandled = true;
@@ -393,45 +416,114 @@ export class PlayerEngine {
     AppSettings.setPlayMode(next);
   }
 
-  private async loadTrack(index: number, autoPlay: boolean): Promise<void> {
+  private loadTrack(index: number, autoPlay: boolean): Promise<void> {
     const track = this.queue[index];
     if (track === undefined) {
-      return;
+      return Promise.resolve();
     }
+    const token = ++this.loadToken;
     this.state.track = track;
     this.state.queue = this.queue;
     this.state.currentIndex = index;
     this.state.positionMs = 0;
     this.state.durationMs = track.durationMs;
     this.state.error = null;
-    this.endHandled = false;
+    this.interruptionPaused = false;
+    // 先锁住结束事件，等旧播放器 reset 完再放开，防止 completed/endOfStream 重复触发跳两首。
+    this.endHandled = true;
     this.notifyTrack();
     this.pushSessionMetadata();
+    const run = this.loadChain.then((): Promise<void> => this.doLoadTrack(track, index, autoPlay, token));
+    this.loadChain = run.catch((): void => {
+    });
+    return run;
+  }
 
+  private async doLoadTrack(track: Track, index: number, autoPlay: boolean, token: number): Promise<void> {
+    if (token !== this.loadToken || this.state.track !== track) {
+      return;
+    }
+    this.loading = true;
     const player = await this.createPlayerIfNeeded();
     if (player === null) {
+      this.loading = false;
       return;
     }
     try {
-      const audioUrl = await MediaLinks.audioUrl(track.id, track.audioUrl);
-      if (this.state.track !== track) {
+      const audioKey = MediaCache.audioKey(track.id, track.audioUrl);
+      const cachedFile = MediaCache.audioFile(audioKey);
+      let audioUrl = '';
+      if (cachedFile === null) {
+        audioUrl = await MediaLinks.audioUrl(track.id, track.audioUrl);
+      }
+      if (token !== this.loadToken || this.state.track !== track) {
         return;
       }
       await player.reset();
       await this.waitForState(player, 'idle', 5000);
-      player.url = audioUrl;
+      if (this.cachedFd >= 0) {
+        try {
+          fileIo.closeSync(this.cachedFd);
+        } catch (err) {
+        }
+        this.cachedFd = -1;
+      }
+      if (token !== this.loadToken || this.state.track !== track) {
+        return;
+      }
+      this.endHandled = false;
+      if (cachedFile !== null) {
+        const file = fileIo.openSync(cachedFile, fileIo.OpenMode.READ_ONLY);
+        this.cachedFd = file.fd;
+        const stat = fileIo.statSync(file.fd);
+        player.fdSrc = { fd: file.fd, offset: 0, length: stat.size };
+      } else {
+        player.url = audioUrl;
+      }
       await this.waitForState(player, 'initialized', 8000);
       await player.prepare();
       await this.waitForState(player, 'prepared', 15000);
+      if (token !== this.loadToken || this.state.track !== track) {
+        return;
+      }
       this.applyPlaybackRate(player, this.state.speed);
       if (autoPlay) {
         await player.play();
         await this.ensureTask();
       }
       this.syncPlaybackState();
+      if (cachedFile === null && audioUrl.length > 0) {
+        MediaCache.cacheAudio(audioKey, audioUrl);
+      }
     } catch (err) {
-      this.state.error = '播放失败：' + errText(err);
-      this.state.isPlaying = false;
+      if (token === this.loadToken) {
+        this.state.error = '播放失败：' + errText(err);
+        this.state.isPlaying = false;
+        this.pushSessionPlaybackState();
+      }
+    } finally {
+      if (token === this.loadToken) {
+        this.loading = false;
+      }
+    }
+  }
+
+  private async ensureFallbackCover(): Promise<image.PixelMap | null> {
+    if (this.fallbackCover !== null) {
+      return this.fallbackCover;
+    }
+    if (this.context === null) {
+      return null;
+    }
+    try {
+      const bytes = await this.context.resourceManager.getMediaContent($r('app.media.startIcon').id);
+      const source = image.createImageSource(bytes.buffer as ArrayBuffer);
+      const pixelMap = await source.createPixelMap();
+      source.release();
+      this.fallbackCover = pixelMap;
+      return pixelMap;
+    } catch (err) {
+      return null;
     }
   }
 
@@ -465,18 +557,53 @@ export class PlayerEngine {
     const album = track.albumTitle.length > 0 ? track.albumTitle : L10n.tr('简音');
     const duration = this.state.durationMs;
     const coverPath = track.coverUrl;
-    if (coverPath.length === 0) {
-      this.system.setMetadata({ assetId, title, artist, album, duration, mediaImage: undefined });
+    const base: ESObject = { assetId, title, artist, album, duration };
+    if (IS_ANDROID) {
+      // Android 通知栏封面优先复用本地封面缓存，未命中时才换取签名 URL。
+      this.system.setMetadata(base);
+      if (coverPath.length === 0) {
+        return;
+      }
+      const cachedArt = MediaCache.artworkFile(MediaCache.artworkKey(coverPath));
+      if (cachedArt !== null) {
+        const cached: ESObject = { assetId, title, artist, album, duration, mediaImage: '', mediaFile: cachedArt };
+        this.system.setMetadata(cached);
+        return;
+      }
+      MediaLinks.imageUrl(coverPath).then((url: string): void => {
+        if (this.state.track !== null && this.state.track.id === track.id) {
+          const data: ESObject = { assetId, title, artist, album, duration, mediaImage: url, mediaFile: '' };
+          this.system.setMetadata(data);
+        }
+      }).catch((err: Object): void => {
+        console.error(`[media] 获取封面链接失败 ${coverPath}: ${err}`);
+      });
       return;
     }
-    MediaLinks.imageUrl(coverPath).then((url: string): void => {
+    // 鸿蒙 AVSession 需要 PixelMap；先带默认封面立即切标题，封面加载成功后再替换。
+    const first: ESObject = { assetId, title, artist, album, duration };
+    if (this.fallbackCover !== null) {
+      first.mediaImage = this.fallbackCover;
+    }
+    this.system.setMetadata(first);
+    if (coverPath.length === 0) {
+      return;
+    }
+    ImageCache.loadCover(coverPath).then((pixelMap: image.PixelMap | null): void => {
       if (this.state.track !== null && this.state.track.id === track.id) {
-        this.system.setMetadata({ assetId, title, artist, album, duration, mediaImage: url });
+        const data: ESObject = { assetId, title, artist, album, duration };
+        if (pixelMap !== null) {
+          data.mediaImage = pixelMap;
+        } else if (this.fallbackCover !== null) {
+          data.mediaImage = this.fallbackCover;
+        }
+        this.system.setMetadata(data);
       }
     }).catch((err: Object): void => {
-      console.error(`[media] 获取封面链接失败 ${coverPath}: ${err}`);
-      if (this.state.track !== null && this.state.track.id === track.id) {
-        this.system.setMetadata({ assetId, title, artist, album, duration, mediaImage: undefined });
+      console.error(`[media] 加载封面失败 ${coverPath}: ${err}`);
+      if (this.state.track !== null && this.state.track.id === track.id && this.fallbackCover !== null) {
+        const data: ESObject = { assetId, title, artist, album, duration, mediaImage: this.fallbackCover };
+        this.system.setMetadata(data);
       }
     });
   }

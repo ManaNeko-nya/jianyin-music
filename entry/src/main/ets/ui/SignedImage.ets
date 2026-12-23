@@ -1,5 +1,4 @@
 import { image } from '@kit.ImageKit';
-import { MediaLinks } from '../data/MediaLinks';
 import { ImageCache } from '../data/ImageCache';
 import { errText } from '../data/Json';
 
@@ -27,9 +26,7 @@ export struct SignedImage {
     if (path.length === 0) {
       return;
     }
-    MediaLinks.imageUrl(path).then((url: string): Promise<image.PixelMap | null> => {
-      return ImageCache.load(url);
-    }).then((pixelMap: image.PixelMap | null): void => {
+    ImageCache.loadCover(path).then((pixelMap: image.PixelMap | null): void => {
       if (this.path === path) {
         this.pixelMap = pixelMap;
       }

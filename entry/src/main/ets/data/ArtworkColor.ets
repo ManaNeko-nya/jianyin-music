@@ -2,6 +2,7 @@ import { http } from '@kit.NetworkKit';
 import { image } from '@kit.ImageKit';
 import { AppDns } from './AppDns';
 import { Session } from './Session';
+import { ImageCache } from './ImageCache';
 
 /** 取色样本边长：封面配色用 64×64 足够代表，解码成本也可控。 */
 const SAMPLE_SIDE: number = 64;
@@ -14,6 +15,18 @@ export async function averageColor(url: string): Promise<string | null> {
   return bytes === null ? null : averageOf(bytes);
 }
 
+/** 按封面路径取平均色，优先复用封面磁盘/内存缓存，不重复请求网络。 */
+export async function averageColorByPath(path: string): Promise<string | null> {
+  const bytes = await loadSampleByPath(path);
+  return bytes === null ? null : averageOf(bytes);
+}
+
+/** 按封面路径取鲜艳色，优先复用封面磁盘/内存缓存，不重复请求网络。 */
+export async function vividColorByPath(path: string): Promise<string | null> {
+  const bytes = await loadSampleByPath(path);
+  return bytes === null ? null : vividOf(bytes);
+}
+
 /**
  * 鲜艳色（印象色）。
  * 平均色会把互补色混成灰色，这里改为：按色相分桶，取饱和度权重最高的一簇，
@@ -22,9 +35,10 @@ export async function averageColor(url: string): Promise<string | null> {
  */
 export async function vividColor(url: string): Promise<string | null> {
   const bytes = await loadSample(url);
-  if (bytes === null) {
-    return null;
-  }
+  return bytes === null ? null : vividOf(bytes);
+}
+
+function vividOf(bytes: Uint8Array): string | null {
   const weights: number[] = [];
   const sinSums: number[] = [];
   const cosSums: number[] = [];
@@ -97,6 +111,22 @@ export async function vividColor(url: string): Promise<string | null> {
     ? clamp(clusterLight * 0.5 + overall * 0.5 + 0.04, 0.64, 0.88)
     : clamp(clusterLight, 0.42, 0.6);
   return argbFromHsl(hue, saturation, lightness);
+}
+
+async function loadSampleByPath(path: string): Promise<Uint8Array | null> {
+  try {
+    const pixelMap = await ImageCache.loadCover(path);
+    if (pixelMap === null || pixelMap === undefined) {
+      return null;
+    }
+    const info = await pixelMap.getImageInfo();
+    const size = info.size.width * info.size.height * 4;
+    const data = new ArrayBuffer(size);
+    await pixelMap.readPixelsToBuffer(data);
+    return new Uint8Array(data);
+  } catch (err) {
+    return null;
+  }
 }
 
 async function loadSample(url: string): Promise<Uint8Array | null> {

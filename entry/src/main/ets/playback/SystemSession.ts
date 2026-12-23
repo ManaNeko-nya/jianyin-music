@@ -193,12 +193,14 @@ export class SystemSession {
     const artist = m !== null && m.artist !== undefined ? m.artist : '';
     const album = m !== null && m.album !== undefined ? m.album : '';
     const artUrl = m !== null && m.mediaImage !== undefined ? m.mediaImage : '';
+    const artFile = m !== null && m.mediaFile !== undefined ? m.mediaFile : '';
     const duration = m !== null && m.duration !== undefined ? m.duration : 0;
     const json = JSON.stringify({
       title: title,
       artist: artist,
       album: album,
       artUrl: artUrl,
+      artFile: artFile,
       duration: duration,
       position: this.positionMs,
       playing: this.playing,
@@ -207,13 +209,13 @@ export class SystemSession {
     callBridge('updateMedia', json);
   }
 
-  attachInterrupt(player: ESObject, onPause: () => void): void {
+  attachInterrupt(player: ESObject, onPause: () => void, onResume: () => void, onStop: () => void): void {
     if (IS_ANDROID) {
       return;
     }
     this.ensureHarmony().then((harmony: ESObject | null): void => {
       if (harmony !== null) {
-        harmony.attachInterrupt(player, onPause);
+        harmony.attachInterrupt(player, onPause, onResume, onStop);
       }
     });
   }

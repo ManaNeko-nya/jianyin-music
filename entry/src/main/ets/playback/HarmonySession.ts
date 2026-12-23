@@ -12,6 +12,7 @@ const TAG = 'JianYinSession';
 export class HarmonySession {
   private session: ESObject = null;
   private taskRunning: boolean = false;
+  private resumeAfterInterrupt: boolean = false;
 
   async init(context: ESObject, onPlay: () => void, onPause: () => void, onNext: () => void,
     onPrevious: () => void, onSeek: (time: number) => void, onStop: () => void): Promise<void> {
@@ -26,6 +27,16 @@ export class HarmonySession {
       session.on('playPrevious', onPrevious);
       session.on('seek', onSeek);
       session.on('stop', onStop);
+      try {
+        const agent = await wantAgent.getWantAgent({
+          wants: [{ bundleName: 'com.uniucy.music', abilityName: 'EntryAbility' }],
+          operationType: wantAgent.OperationType.START_ABILITY,
+          requestCode: 0,
+          wantAgentFlags: [wantAgent.WantAgentFlags.UPDATE_PRESENT_FLAG],
+        });
+        await session.setLaunchAbility(agent);
+      } catch (err) {
+      }
       await session.activate();
       this.session = session;
       hilog.info(DOMAIN, TAG, 'AVSession ready');
@@ -94,11 +105,31 @@ export class HarmonySession {
     }
   }
 
-  attachInterrupt(player: ESObject, onPause: () => void): void {
+  attachInterrupt(player: ESObject, onPause: () => void, onResume: () => void, onStop: () => void): void {
+    try {
+      // 显式声明为音乐流，系统才会按音乐应用处理音频焦点并在中断结束后允许恢复；
+      // 独立焦点模式由应用自己暂停/恢复，保证状态与系统播控中心一致。
+      player.audioRendererInfo = {
+        usage: audio.StreamUsage.STREAM_USAGE_MUSIC,
+        rendererFlags: 0,
+      };
+      player.audioInterruptMode = audio.InterruptMode.INDEPENDENT_MODE;
+    } catch (err) {
+    }
     try {
       player.on('audioInterrupt', (event: ESObject): void => {
-        if (event.hintType === audio.InterruptHint.INTERRUPT_HINT_PAUSE) {
+        const hint = event.hintType;
+        if (hint === audio.InterruptHint.INTERRUPT_HINT_PAUSE) {
+          this.resumeAfterInterrupt = player.state === 'playing';
           onPause();
+        } else if (hint === audio.InterruptHint.INTERRUPT_HINT_RESUME) {
+          if (this.resumeAfterInterrupt) {
+            this.resumeAfterInterrupt = false;
+            onResume();
+          }
+        } else if (hint === audio.InterruptHint.INTERRUPT_HINT_STOP) {
+          this.resumeAfterInterrupt = false;
+          onStop();
         }
       });
     } catch (err) {

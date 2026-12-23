@@ -124,6 +124,10 @@ export class AppNavStore {
     this.push('settings/playback');
   }
 
+  openCacheSettings(): void {
+    this.push('settings/cache');
+  }
+
   openLicenses(): void {
     this.push('settings/licenses');
   }
