@@ -4,12 +4,21 @@ import { Session, User } from './Session';
 import { JObj, parseJson, jObj, jStr, Mutex, errText } from './Json';
 import { AppDns } from './AppDns';
 
+/** 与接口版本策略对齐：请求显式声明契约版本，响应头会回显 X-API-Version。 */
+const API_VERSION = 'v1';
+
 export class ApiException extends Error {
   readonly status: number;
+  /** 服务端稳定机器可读错误码（响应体 error 字段），网络错误时为空。 */
+  readonly errorCode: string;
+  /** 服务端请求排障标识（响应体 request_id 字段），网络错误时为空。 */
+  readonly requestId: string;
 
-  constructor(status: number, message: string) {
+  constructor(status: number, message: string, errorCode: string = '', requestId: string = '') {
     super(message);
     this.status = status;
+    this.errorCode = errorCode;
+    this.requestId = requestId;
   }
 }
 
@@ -71,17 +80,17 @@ export class ApiClient {
 
   /** multipart 上传单个文件；401 时与普通请求一样刷新一次令牌。 */
   async uploadFile(path: string, params: Map<string, string>, fieldName: string, fileName: string,
-    contentType: string, data: ArrayBuffer): Promise<JObj> {
+    contentType: string, data: ArrayBuffer, idempotencyKey: string = ''): Promise<JObj> {
     // 自己拼 multipart 体：`multiFormDataList` 在部分平台实现不一致，服务端会解析失败。
     const boundary = `----JianYinForm${Date.now().toString(16)}`;
     const body = buildMultipartBody(boundary, fieldName, safeFileName(fileName, contentType),
       contentType, data);
     const url = this.buildUrl(path, params);
     const tokenUsed = Session.accessToken;
-    let response = await this.executeUpload(url, tokenUsed, body, boundary);
+    let response = await this.executeUpload(url, tokenUsed, body, boundary, idempotencyKey);
     if (response.status === 401 && Session.refreshToken.length > 0) {
       await this.refreshAccessToken(tokenUsed);
-      response = await this.executeUpload(url, Session.accessToken, body, boundary);
+      response = await this.executeUpload(url, Session.accessToken, body, boundary, idempotencyKey);
     }
     const parsed = this.parse(response, true);
     return (parsed instanceof Object && !(parsed instanceof Array)) ? parsed as JObj : {} as JObj;
@@ -150,7 +159,9 @@ export class ApiClient {
       const refresh = data !== null ? jStr(data, 'refresh_token', '') : '';
       if (response.status >= 400 || access.length === 0 || refresh.length === 0) {
         Session.clear();
-        throw new ApiException(401, '登录已过期，请重新登录');
+        throw new ApiException(401, '登录已过期，请重新登录',
+          json !== null ? jStr(json, 'error', '') : '',
+          json !== null ? jStr(json, 'request_id', '') : '');
       }
       Session.saveTokens(access, refresh);
     });
@@ -175,7 +186,8 @@ export class ApiClient {
         (Session.accessToken.length > 0 || Session.refreshToken.length > 0 || Session.guestMode)) {
         Session.clear();
       }
-      throw new ApiException(response.status, jStr(json, 'message', '请求失败'));
+      throw new ApiException(response.status, jStr(json, 'message', '请求失败'),
+        jStr(json, 'error', ''), jStr(json, 'request_id', ''));
     }
     const data = json['data'];
     if (data === undefined || data === null) {
@@ -216,6 +228,7 @@ export class ApiClient {
     try {
       const header: Record<string, string> = {
         'Accept': 'application/json',
+        'X-API-Version': API_VERSION,
       };
       if (token.length > 0) {
         header['Authorization'] = `Bearer ${token}`;
@@ -268,16 +281,20 @@ export class ApiClient {
   }
 
   private async executeUpload(url: string, token: string, body: ArrayBuffer,
-    boundary: string): Promise<RawResponse> {
+    boundary: string, idempotencyKey: string = ''): Promise<RawResponse> {
     await AppDns.ensure(Session.baseUrl);
     const client = http.createHttp();
     try {
       const header: Record<string, string> = {
         'Accept': 'application/json',
         'Content-Type': `multipart/form-data; boundary=${boundary}`,
+        'X-API-Version': API_VERSION,
       };
       if (token.length > 0) {
         header['Authorization'] = `Bearer ${token}`;
+      }
+      if (idempotencyKey.length > 0) {
+        header['Idempotency-Key'] = idempotencyKey;
       }
       const options: http.HttpRequestOptions = {
         method: http.RequestMethod.POST,

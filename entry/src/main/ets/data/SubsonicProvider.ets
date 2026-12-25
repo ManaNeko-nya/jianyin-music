@@ -169,7 +169,6 @@ export class SubsonicProvider implements MusicProvider {
       jInt(json, 'songCount'),
       jStr(json, 'notes'),
       stringList(json, 'genre'),
-      null,
       this.toArtists(json, this.numId(artistRaw), artistName),
     );
   }

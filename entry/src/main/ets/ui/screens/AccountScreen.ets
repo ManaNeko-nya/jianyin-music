@@ -264,10 +264,6 @@ export struct PasswordScreen {
       this.passwordHint = '请输入原密码';
       return;
     }
-    if (this.newPassword.length < 8) {
-      this.passwordHint = '新密码至少 8 位';
-      return;
-    }
     if (this.newPassword !== this.confirmPassword) {
       this.passwordHint = '两次输入的新密码不一致';
       return;
@@ -312,7 +308,7 @@ export struct PasswordScreen {
                 this.newPassword = v;
               },
               label: '新密码',
-              placeholder: '至少 8 位，字母/数字/大小写至少两类',
+              placeholder: '输入新密码',
               isPassword: true,
               enterKey: EnterKeyType.Next,
             })

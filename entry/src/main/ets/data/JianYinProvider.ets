@@ -1,6 +1,6 @@
 import { Api, ApiException } from './Api';
 import { Session, User } from './Session';
-import { JObj, jObj, jArr, jInt, jBool, jStr, errText } from './Json';
+import { JObj, jObj, jArr, jInt, jBool, jStr, isNull, errText } from './Json';
 import {
   Album, Track, Playlist, AlbumDetail, PlaylistDetail, HomeData, PageData, SearchResults,
   ArtistDetail, CommentsPage, ProfileStats,
@@ -142,14 +142,20 @@ export class JianYinProvider implements MusicProvider {
     }
     const name = matched !== null ? matched.name : '歌单';
     const tracks: Track[] = [];
-    let page = 1;
-    let totalPages = 1;
-    while (page <= totalPages) {
-      const data = await Api.getObject('/favorites', params([
-        ['page', String(page)],
+    let cursor = '';
+    let guard = 0;
+    // /favorites 优先使用 keyset 游标分页（cursor 与 page 互斥）。
+    while (guard < 1000) {
+      const query = params([
         ['page_size', '100'],
         ['list_id', String(playlistId)],
-      ]));
+      ]);
+      if (cursor.length > 0) {
+        query.set('cursor', cursor);
+      } else {
+        query.set('page', '1');
+      }
+      const data = await Api.getObject('/favorites', query);
       const items = jArr(data, 'items');
       for (let i = 0; i < items.length; i++) {
         const raw = items[i];
@@ -162,8 +168,12 @@ export class JianYinProvider implements MusicProvider {
           tracks.push(parseTrack(track));
         }
       }
-      totalPages = jInt(data, 'total_pages', 1);
-      page++;
+      const next = isNull(data, 'next_cursor') ? '' : jStr(data, 'next_cursor');
+      if (next.length === 0 || next === cursor) {
+        break;
+      }
+      cursor = next;
+      guard++;
     }
     return new PlaylistDetail(playlistId, name, matched !== null ? matched.coverUrl : '', tracks);
   }
@@ -335,8 +345,10 @@ export class JianYinProvider implements MusicProvider {
 
   async uploadAvatar(data: ArrayBuffer, fileName: string, contentType: string): Promise<string> {
     this.ensureLoggedIn();
+    const idempotencyKey =
+      `avatar-${Date.now().toString(36)}-${Math.floor(Math.random() * 0x7fffffff).toString(36)}`;
     const out = await Api.uploadFile('/files/upload', params([['kind', 'avatar']]),
-      'file', fileName, contentType, data);
+      'file', fileName, contentType, data, idempotencyKey);
     const url = jStr(out, 'url');
     if (url.length === 0) {
       throw new Error('服务器未返回头像地址');

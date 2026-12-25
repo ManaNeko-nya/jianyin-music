@@ -13,13 +13,11 @@ export class Album {
   readonly trackCount: number;
   readonly description: string;
   readonly tags: string[];
-  readonly externalId: string | null;
   readonly artists: ArtistRef[];
 
   constructor(id: number, artistId: number, title: string, coverUrl: string, artistName: string,
     type: string, releaseDate: string, year: number | null, score: number | null,
-    trackCount: number, description: string, tags: string[], externalId: string | null = null,
-    artists: ArtistRef[] = []) {
+    trackCount: number, description: string, tags: string[], artists: ArtistRef[] = []) {
     this.id = id;
     this.artistId = artistId;
     this.title = title;
@@ -32,7 +30,6 @@ export class Album {
     this.trackCount = trackCount;
     this.description = description;
     this.tags = tags;
-    this.externalId = externalId;
     this.artists = artists;
   }
 
@@ -104,10 +101,13 @@ export class Track {
   readonly hasLyrics: boolean;
   readonly commentCount: number;
   readonly artists: ArtistRef[];
+  readonly tags: string[];
+  readonly fileSha256: string;
 
   constructor(id: number, albumId: number, albumTitle: string, artistId: number, artistName: string,
     coverUrl: string, title: string, audioUrl: string, durationSec: number, orderIndex: number,
-    hasLyrics: boolean, commentCount: number, artists: ArtistRef[] = []) {
+    hasLyrics: boolean, commentCount: number, artists: ArtistRef[] = [], tags: string[] = [],
+    fileSha256: string = '') {
     this.id = id;
     this.albumId = albumId;
     this.albumTitle = albumTitle;
@@ -121,6 +121,8 @@ export class Track {
     this.hasLyrics = hasLyrics;
     this.commentCount = commentCount;
     this.artists = artists;
+    this.tags = tags;
+    this.fileSha256 = fileSha256;
   }
 
   /** 有歌曲级艺人时按录入顺序显示，否则回退到专辑艺人。 */
@@ -229,13 +231,17 @@ export class PageData<T> {
   readonly page: number;
   readonly pageSize: number;
   readonly totalPages: number;
+  /** keyset 游标分页的下一页游标；为 null 表示已是最后一页。 */
+  readonly nextCursor: string | null;
 
-  constructor(items: T[], total: number, page: number, pageSize: number, totalPages: number) {
+  constructor(items: T[], total: number, page: number, pageSize: number, totalPages: number,
+    nextCursor: string | null = null) {
     this.items = items;
     this.total = total;
     this.page = page;
     this.pageSize = pageSize;
     this.totalPages = totalPages;
+    this.nextCursor = nextCursor;
   }
 }
 
@@ -296,10 +302,12 @@ export class CommentItem {
 export class CommentsPage {
   readonly items: CommentItem[];
   readonly total: number;
+  readonly nextCursor: string | null;
 
-  constructor(items: CommentItem[], total: number) {
+  constructor(items: CommentItem[], total: number, nextCursor: string | null = null) {
     this.items = items;
     this.total = total;
+    this.nextCursor = nextCursor;
   }
 }
 
@@ -338,7 +346,6 @@ export function parseAlbum(json: JObj): Album {
     jInt(json, 'track_count'),
     jStr(json, 'description'),
     tags,
-    isNull(json, 'external_id') ? null : jStr(json, 'external_id'),
     artists,
   );
 }
@@ -362,6 +369,14 @@ export function parseTrack(json: JObj, parent?: Album): Track {
       artists.push(new ArtistRef(jInt(item, 'id'), name));
     }
   }
+  const trackTags: string[] = [];
+  const trackTagArray = jArr(json, 'tags');
+  for (let i = 0; i < trackTagArray.length; i++) {
+    const tag = trackTagArray[i];
+    if (typeof tag === 'string' && tag.length > 0) {
+      trackTags.push(tag);
+    }
+  }
   return new Track(
     jInt(json, 'id'),
     album !== null ? jInt(json, 'album_id', album.id) : jInt(json, 'album_id'),
@@ -376,6 +391,8 @@ export function parseTrack(json: JObj, parent?: Album): Track {
     jBool(json, 'has_lyrics', false),
     jInt(json, 'comment_count'),
     artists,
+    trackTags,
+    jStr(json, 'file_sha256'),
   );
 }
 
@@ -403,6 +420,7 @@ export function parseAlbumPage(data: JObj): PageData<Album> {
     jInt(data, 'page', 1),
     jInt(data, 'page_size', items.length >= 1 ? items.length : 1),
     jInt(data, 'total_pages', 1),
+    isNull(data, 'next_cursor') ? null : jStr(data, 'next_cursor'),
   );
 }
 
@@ -421,6 +439,7 @@ export function parseTrackPage(data: JObj): PageData<Track> {
     jInt(data, 'page', 1),
     jInt(data, 'page_size', items.length >= 1 ? items.length : 1),
     jInt(data, 'total_pages', 1),
+    isNull(data, 'next_cursor') ? null : jStr(data, 'next_cursor'),
   );
 }
 
@@ -495,7 +514,8 @@ export function parseComments(data: JObj): CommentsPage {
       items.push(parseComment(item));
     }
   }
-  return new CommentsPage(items, jInt(data, 'total', items.length));
+  return new CommentsPage(items, jInt(data, 'total', items.length),
+    isNull(data, 'next_cursor') ? null : jStr(data, 'next_cursor'));
 }
 
 export function intIds(array: JArr): number[] {
