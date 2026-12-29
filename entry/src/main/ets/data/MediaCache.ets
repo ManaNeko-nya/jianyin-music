@@ -30,6 +30,10 @@ function hashKey(input: string): string {
 /**
  * 歌曲与封面的持久化磁盘缓存（应用 cacheDir 下）。
  * 内存中的 PixelMap 缓存由 ImageCache 管理，这里只负责文件。
+ *
+ * 统一缓存读取契约：所有接入缓存的内容（封面、封面取色、音频等）都必须先查缓存，
+ * 命中即直接用缓存返回，不再换取签名链接、不发起任何网络请求；
+ * 只有缓存未命中才允许走协议解析链接与下载，并把结果落盘供下次直接命中。
  */
 class MediaCacheStore {
   private root: string = '';

@@ -19,6 +19,7 @@ import { ProviderRegistry } from '../../data/ProviderRegistry';
 import { providerSettingsFor, providerSettingsTitle } from '../ProviderSettings';
 import { MediaCache, CacheStats } from '../../data/MediaCache';
 import { ImageCache } from '../../data/ImageCache';
+import { clearColorCache } from '../../data/ArtworkColor';
 
 /** 设置主入口：只做菜单，具体选项都在各自的二级页面。 */
 @ComponentV2
@@ -636,6 +637,7 @@ export struct CacheSettingsScreen {
     try {
       MediaCache.clear();
       ImageCache.clearMemory();
+      clearColorCache();
       this.refresh();
       AppUI.toast('缓存已清理');
     } catch (err) {

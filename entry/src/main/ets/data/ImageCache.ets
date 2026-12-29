@@ -11,110 +11,75 @@ const MAX_SIDE: number = 640;
 /** 缓存上限；超出按最早使用淘汰。 */
 const MAX_ENTRIES: number = 32;
 
+interface CoverBytes {
+  bytes: ArrayBuffer;
+  cacheable: boolean;
+}
+
 /**
  * 封面统一走应用自己的 http 通道下载再解码。
  * 不用 Image(url) 直接加载：那条链路走 ArkUI 自带的图片网络栈，
  * 与我们配好的 DNS 保底、证书信任都不是同一套，局域网下会静默失败。
- * 同时把原始图片写入磁盘缓存，重启应用或再次打开播放器时不再重复请求。
+ *
+ * 缓存读取契约：内存 → 磁盘 → 换取签名链接 → 下载 → 落盘。
+ * 只要命中内存或磁盘缓存，就直接用缓存返回，既不请求 /media/link 也不请求图片本身；
+ * 显示封面与取色共用同一份缓存与在途去重，不允许出现第二条绕过缓存的加载路径。
  */
 class ImageCacheStore {
   private entries: Map<string, image.PixelMap> = new Map<string, image.PixelMap>();
   private order: string[] = [];
   private pending: Map<string, Promise<image.PixelMap | null>> = new Map<string, Promise<image.PixelMap | null>>();
+  private bytesPending: Map<string, Promise<CoverBytes | null>> = new Map<string, Promise<CoverBytes | null>>();
+
+  /** 同步命中内存封面：组件出现时直接复用，避免先清空再异步重载造成闪烁。 */
+  peekCover(path: string, allowCache: boolean = true): image.PixelMap | null {
+    if (!allowCache || path.length === 0) {
+      return null;
+    }
+    const memKey = `cover:${MediaCache.artworkKey(path)}`;
+    const hit = this.entries.get(memKey);
+    if (hit !== undefined) {
+      this.touch(memKey);
+      return hit;
+    }
+    return null;
+  }
 
   /**
    * 按封面路径加载。
    * allowCache 由组件声明，且必须同时满足协议声明的 MediaLink.cacheable：
    * 允许时走 内存 → 磁盘 → 网络 并落盘；不允许时只读源地址，不占用内存与磁盘缓存。
+   * 内存与磁盘命中都不需要换取签名链接，避免 GuoBeng 等协议每次加载都请求 /media/link。
    */
   loadCover(path: string, allowCache: boolean = true): Promise<image.PixelMap | null> {
     if (path.length === 0) {
       return Promise.resolve(null);
     }
-    return this.resolveCover(path, allowCache);
-  }
-
-  private async resolveCover(path: string, allowCache: boolean): Promise<image.PixelMap | null> {
-    const link = await MediaLinks.imageLink(path);
-    if (link.url.length === 0) {
-      return null;
+    const cached = this.peekCover(path, allowCache);
+    if (cached !== null) {
+      return Promise.resolve(cached);
     }
-    const cacheable = allowCache && link.cacheable;
     const key = MediaCache.artworkKey(path);
     const memKey = `cover:${key}`;
-    if (cacheable) {
-      const hit = this.entries.get(memKey);
-      if (hit !== undefined) {
-        this.touch(memKey);
-        return hit;
-      }
-    }
-    const pendingKey = cacheable ? memKey : `nocache:${memKey}`;
+    const pendingKey = allowCache ? memKey : `nocache:${memKey}`;
     const running = this.pending.get(pendingKey);
     if (running !== undefined) {
       return running;
     }
-    const task = this.fetchCover(link.url, key, memKey, pendingKey, cacheable);
+    const task = this.resolveCover(path, allowCache, key, memKey, pendingKey);
     this.pending.set(pendingKey, task);
     return task;
   }
 
-  /** 取色专用：直接异步解码到 side×side 小图，避免读取/循环整张 640×640 像素。 */
-  async loadSampleBytes(path: string, side: number, allowCache: boolean = true): Promise<Uint8Array | null> {
-    if (path.length === 0) {
-      return null;
-    }
+  private async resolveCover(path: string, allowCache: boolean, key: string,
+    memKey: string, pendingKey: string): Promise<image.PixelMap | null> {
     try {
-      const link = await MediaLinks.imageLink(path);
-      if (link.url.length === 0) {
+      const data = await this.readCoverBytes(path, allowCache, key);
+      if (data === null) {
         return null;
       }
-      const key = MediaCache.artworkKey(path);
-      const bytes = await this.loadBytes(link.url, key, allowCache && link.cacheable);
-      if (bytes === null) {
-        return null;
-      }
-      return await decodeSample(bytes, side);
-    } catch (err) {
-      return null;
-    }
-  }
-
-  private async loadBytes(url: string, key: string, cacheable: boolean): Promise<ArrayBuffer | null> {
-    if (cacheable) {
-      const diskPath = MediaCache.artworkFile(key);
-      if (diskPath !== null) {
-        const cached = await MediaCache.readBytesAsync(diskPath);
-        if (cached !== null) {
-          return cached;
-        }
-      }
-    }
-    // 媒体地址统一由当前协议解析；file:// 表示本地插件给出的沙箱文件，其余走 http 下载。
-    let bytes: ArrayBuffer | null = null;
-    if (url.startsWith('file://')) {
-      bytes = await this.readLocalFile(url.substring(7));
-    } else {
-      bytes = await this.download(url);
-    }
-    if (bytes === null) {
-      return null;
-    }
-    if (cacheable) {
-      await MediaCache.saveArtwork(key, bytes);
-    }
-    return bytes;
-  }
-
-  private async fetchCover(url: string, key: string, memKey: string,
-    pendingKey: string, cacheable: boolean): Promise<image.PixelMap | null> {
-    try {
-      const bytes = await this.loadBytes(url, key, cacheable);
-      if (bytes === null) {
-        return null;
-      }
-      const pixelMap = await decode(bytes);
-      if (pixelMap !== null && cacheable) {
+      const pixelMap = await decode(data.bytes);
+      if (pixelMap !== null && data.cacheable) {
         this.put(memKey, pixelMap);
       }
       return pixelMap;
@@ -122,6 +87,70 @@ class ImageCacheStore {
       return null;
     } finally {
       this.pending.delete(pendingKey);
+    }
+  }
+
+  /** 取色专用：与封面显示共用磁盘缓存，直接解码到 side×side 小图。 */
+  async loadSampleBytes(path: string, side: number, allowCache: boolean = true): Promise<Uint8Array | null> {
+    if (path.length === 0) {
+      return null;
+    }
+    try {
+      const key = MediaCache.artworkKey(path);
+      const data = await this.readCoverBytes(path, allowCache, key);
+      if (data === null) {
+        return null;
+      }
+      return await decodeSample(data.bytes, side);
+    } catch (err) {
+      return null;
+    }
+  }
+
+  /** 封面显示与取色的唯一字节入口：命中磁盘缓存立即返回，绝不换取签名链接。 */
+  private readCoverBytes(path: string, allowCache: boolean, key: string): Promise<CoverBytes | null> {
+    const pendingKey = allowCache ? `bytes:${key}` : `nocache:bytes:${key}`;
+    const running = this.bytesPending.get(pendingKey);
+    if (running !== undefined) {
+      return running;
+    }
+    const task = this.fetchCoverBytes(path, allowCache, key, pendingKey);
+    this.bytesPending.set(pendingKey, task);
+    return task;
+  }
+
+  private async fetchCoverBytes(path: string, allowCache: boolean,
+    key: string, pendingKey: string): Promise<CoverBytes | null> {
+    try {
+      if (allowCache) {
+        const diskPath = MediaCache.artworkFile(key);
+        if (diskPath !== null) {
+          const cached = await MediaCache.readBytesAsync(diskPath);
+          if (cached !== null) {
+            return { bytes: cached, cacheable: true };
+          }
+        }
+      }
+      const link = await MediaLinks.imageLink(path);
+      if (link.url.length === 0) {
+        return null;
+      }
+      const cacheable = allowCache && link.cacheable;
+      // file:// 表示本地插件给出的沙箱文件，其余走 http 下载。
+      const bytes = link.url.startsWith('file://')
+        ? await this.readLocalFile(link.url.substring(7))
+        : await this.download(link.url);
+      if (bytes === null) {
+        return null;
+      }
+      if (cacheable) {
+        await MediaCache.saveArtwork(key, bytes);
+      }
+      return { bytes, cacheable };
+    } catch (err) {
+      return null;
+    } finally {
+      this.bytesPending.delete(pendingKey);
     }
   }
 
@@ -149,25 +178,6 @@ class ImageCacheStore {
         }
       }
     }
-  }
-
-  /** 直接按完整 URL 加载（不落盘），保留给需要临时图片的场景。 */
-  load(url: string): Promise<image.PixelMap | null> {
-    if (url.length === 0) {
-      return Promise.resolve(null);
-    }
-    const hit = this.entries.get(url);
-    if (hit !== undefined) {
-      this.touch(url);
-      return Promise.resolve(hit);
-    }
-    const running = this.pending.get(url);
-    if (running !== undefined) {
-      return running;
-    }
-    const task = this.fetch(url);
-    this.pending.set(url, task);
-    return task;
   }
 
   private async download(url: string): Promise<ArrayBuffer | null> {
@@ -200,28 +210,12 @@ class ImageCacheStore {
     }
   }
 
-  private async fetch(url: string): Promise<image.PixelMap | null> {
-    try {
-      const buffer = await this.download(url);
-      if (buffer === null) {
-        return null;
-      }
-      const pixelMap = await decode(buffer);
-      if (pixelMap !== null) {
-        this.put(url, pixelMap);
-      }
-      return pixelMap;
-    } catch (err) {
-      return null;
-    } finally {
-      this.pending.delete(url);
-    }
-  }
-
   /** 清理内存缓存：只丢弃引用，不手动 release PixelMap，避免界面仍持有的对象被提前释放变成空白。 */
   clearMemory(): void {
     this.entries = new Map<string, image.PixelMap>();
     this.order = [];
+    this.pending = new Map<string, Promise<image.PixelMap | null>>();
+    this.bytesPending = new Map<string, Promise<CoverBytes | null>>();
   }
 
   private put(url: string, pixelMap: image.PixelMap): void {

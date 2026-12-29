@@ -1,6 +1,3 @@
-import { http } from '@kit.NetworkKit';
-import { image } from '@kit.ImageKit';
-import { AppDns } from './AppDns';
 import { Session } from './Session';
 import { ImageCache } from './ImageCache';
 
@@ -27,13 +24,10 @@ export function clearColorCache(): void {
   colorCache.clear();
 }
 
-/** 下载图片并计算 64x64 平均色（跳过半透明像素），失败返回 null。 */
-export async function averageColor(url: string): Promise<string | null> {
-  const bytes = await loadSample(url);
-  return bytes === null ? null : averageOf(bytes);
-}
-
-/** 按封面路径取平均色，优先复用取色结果/封面磁盘缓存，不重复请求网络。 */
+/**
+ * 按封面路径取平均色：取色结果缓存 → 封面磁盘缓存 → 图片下载。
+ * 只允许按封面路径取色，确保与图片显示共用同一份缓存，命中时不产生任何网络请求。
+ */
 export async function averageColorByPath(path: string): Promise<string | null> {
   const key = colorCacheKey(path, 'avg');
   const cached = colorCache.get(key);
@@ -69,11 +63,6 @@ export async function vividColorByPath(path: string): Promise<string | null> {
  * 再提高饱和度、把亮度拉回中间调；整张图没有彩色像素时退回平均色。
  * 亮度跟随封面整体：浅色封面给浅色调，避免白封面配深色底。
  */
-export async function vividColor(url: string): Promise<string | null> {
-  const bytes = await loadSample(url);
-  return bytes === null ? null : vividOf(bytes);
-}
-
 function vividOf(bytes: Uint8Array): string | null {
   const weights: number[] = [];
   const sinSums: number[] = [];
@@ -170,59 +159,12 @@ function vividOf(bytes: Uint8Array): string | null {
   return argbFromHsl(hue, saturation, lightness);
 }
 
+/** 取色像素统一从 ImageCache 取：命中封面磁盘缓存时不会产生任何网络请求。 */
 async function loadSampleByPath(path: string): Promise<Uint8Array | null> {
   try {
     return await ImageCache.loadSampleBytes(path, SAMPLE_SIDE);
   } catch (err) {
     return null;
-  }
-}
-
-async function loadSample(url: string): Promise<Uint8Array | null> {
-  const client = http.createHttp();
-  try {
-    await AppDns.ensure(Session.baseUrl);
-    const options: http.HttpRequestOptions = {
-      method: http.RequestMethod.GET,
-      expectDataType: http.HttpDataType.ARRAY_BUFFER,
-      connectTimeout: 10000,
-      readTimeout: 20000,
-      usingCache: true,
-    };
-    AppDns.applyTo(options);
-    const resp = await client.request(url, options);
-    if (resp.responseCode < 200 || resp.responseCode >= 300) {
-      return null;
-    }
-    const buffer = resp.result as ArrayBuffer;
-    const source = image.createImageSource(buffer);
-    if (source === null || source === undefined) {
-      return null;
-    }
-    try {
-      const pixelMap = await source.createPixelMap({
-        desiredSize: { width: SAMPLE_SIDE, height: SAMPLE_SIDE },
-        desiredPixelFormat: image.PixelMapFormat.RGBA_8888,
-      });
-      if (pixelMap === null || pixelMap === undefined) {
-        return null;
-      }
-      try {
-        const info = await pixelMap.getImageInfo();
-        const size = info.size.width * info.size.height * 4;
-        const data = new ArrayBuffer(size);
-        await pixelMap.readPixelsToBuffer(data);
-        return new Uint8Array(data);
-      } finally {
-        pixelMap.release();
-      }
-    } finally {
-      source.release();
-    }
-  } catch (err) {
-    return null;
-  } finally {
-    client.destroy();
   }
 }
 

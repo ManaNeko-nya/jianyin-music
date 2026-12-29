@@ -25,12 +25,18 @@ export struct SignedImage {
   private load(): void {
     const path = this.path;
     const cacheable = this.cacheable;
+    // 内存命中直接同步复用，避免组件重建/切页时先清空再等待异步回调导致封面闪烁。
+    const hit = ImageCache.peekCover(path, cacheable);
+    if (hit !== null) {
+      this.pixelMap = hit;
+      return;
+    }
     this.pixelMap = null;
     if (path.length === 0) {
       return;
     }
     ImageCache.loadCover(path, cacheable).then((pixelMap: image.PixelMap | null): void => {
-      if (this.path === path) {
+      if (this.path === path && this.cacheable === cacheable) {
         this.pixelMap = pixelMap;
       }
     }).catch((err: Object): void => {

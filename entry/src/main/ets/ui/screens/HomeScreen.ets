@@ -1,6 +1,5 @@
 import { Album, HomeData, Track } from '../../data/Models';
-import { MediaLinks } from '../../data/MediaLinks';
-import { averageColor } from '../../data/ArtworkColor';
+import { averageColorByPath } from '../../data/ArtworkColor';
 import { SignedImage } from '../SignedImage';
 import { Player } from '../../playback/PlayerEngine';
 import { SongListPage } from '../SongList';
@@ -220,12 +219,11 @@ struct FeaturedPage {
     if (path.length === 0) {
       return;
     }
-    MediaLinks.imageUrl(path).then((url: string): void => {
-      averageColor(url).then((rgb: string | null): void => {
-        if (rgb !== null) {
-          this.artColor = rgb;
-        }
-      });
+    // 复用封面磁盘缓存取色，缓存命中时不换取签名链接、不下载图片。
+    averageColorByPath(path).then((rgb: string | null): void => {
+      if (rgb !== null) {
+        this.artColor = rgb;
+      }
     }).catch((err: Object): void => {
       console.error(`[media] 计算封面主色失败 ${path}: ${err}`);
     });

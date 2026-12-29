@@ -43,7 +43,13 @@ export class PlayerEngine {
   private endHandled: boolean = false;
   private loading: boolean = false;
   private loadToken: number = 0;
-  private loadChain: Promise<void> = Promise.resolve();
+  /** 用户/系统的播放意图：UI 图标与异步播放器回调以此为准，避免状态落后一次点击。 */
+  private desiredPlaying: boolean = false;
+  /** 加载过程中用户主动暂停后，禁止缓存在途的自动播放把声音又打开。 */
+  private autoPlayCancelled: boolean = false;
+  /** 仅串行化 AVPlayer 操作，不阻塞网络链接解析，慢网切歌也能立刻响应。 */
+  private playerChain: Promise<void> = Promise.resolve();
+  private playPauseChain: Promise<void> = Promise.resolve();
   private cachedFd: number = -1;
   private interruptionPaused: boolean = false;
   private fallbackCover: image.PixelMap | null = null;
@@ -85,12 +91,12 @@ export class PlayerEngine {
     }
     await this.system.init(this.context,
       (): void => {
-        if (!this.state.isPlaying) {
+        if (!this.desiredPlaying) {
           this.toggle();
         }
       },
       (): void => {
-        if (this.state.isPlaying) {
+        if (this.desiredPlaying) {
           this.toggle();
         }
       },
@@ -133,7 +139,8 @@ export class PlayerEngine {
 
   private attach(player: media.AVPlayer): void {
     player.on('stateChange', (state: media.AVPlayerState, _reason: media.StateChangeReason) => {
-      this.syncPlaybackState();
+      // 直接采用回调携带的状态，不读可能滞后的 player.state getter。
+      this.syncPlaybackState(state);
       if (state === 'completed') {
         this.onTrackEnded();
       }
@@ -143,19 +150,20 @@ export class PlayerEngine {
       this.onTrackEnded();
     });
     player.on('timeUpdate', (time: number) => {
-      if (time >= 0) {
+      // 切歌加载期间忽略旧播放器迟到的进度回调，避免刚归零的进度条又被旧歌覆盖。
+      if (time >= 0 && !this.loading) {
         this.state.positionMs = time;
         this.pushSessionPlaybackState();
       }
     });
     player.on('durationUpdate', (duration: number) => {
-      if (duration > 0) {
+      if (duration > 0 && !this.loading) {
         this.state.durationMs = duration;
         this.pushSessionMetadata();
       }
     });
     player.on('seekDone', (seeked: number) => {
-      if (seeked >= 0) {
+      if (seeked >= 0 && !this.loading) {
         this.state.positionMs = seeked;
         this.pushSessionPlaybackState();
       }
@@ -179,6 +187,7 @@ export class PlayerEngine {
     });
     player.on('error', (err: BusinessError) => {
       this.state.error = L10n.fmt('fmt_play_failed', [errText(err)]);
+      this.desiredPlaying = false;
       this.state.isPlaying = false;
       this.pushSessionPlaybackState();
     });
@@ -235,43 +244,71 @@ export class PlayerEngine {
     this.state.queue = this.queue;
   }
 
+  /** 串行化同一类异步操作，快速连点后按最终意图执行，避免 play/pause 交错。 */
+  private serializeOp(chain: 'player' | 'playPause', op: () => Promise<void>): Promise<void> {
+    if (chain === 'player') {
+      const run = this.playerChain.then(op, op);
+      this.playerChain = run.catch((): void => {
+      });
+      return run;
+    }
+    const run = this.playPauseChain.then(op, op);
+    this.playPauseChain = run.catch((): void => {
+    });
+    return run;
+  }
+
   toggle(): void {
-    if (this.state.isPlaying) {
+    if (this.desiredPlaying) {
       this.pauseInternal();
       return;
     }
     this.resumeInternal();
   }
 
-  private async pauseInternal(): Promise<void> {
-    const player = this.player;
-    if (player === null) {
-      return;
-    }
-    try {
-      await player.pause();
-    } catch (err) {
-    }
-    // 系统音频中断时播放器可能已被底层静音/暂停，不能只依赖 stateChange，
-    // 这里主动把状态与系统播控同步为暂停，避免界面仍显示正在播放。
+  private pauseInternal(): void {
+    // 点击瞬间先同步 UI 与系统播控，再异步调用底层暂停。
+    this.autoPlayCancelled = true;
+    this.desiredPlaying = false;
     this.state.isPlaying = false;
     this.pushSessionPlaybackState();
+    this.serializeOp('playPause', async (): Promise<void> => {
+      const player = this.player;
+      if (player === null) {
+        return;
+      }
+      try {
+        await player.pause();
+      } catch (err) {
+      }
+    });
   }
 
-  private async resumeInternal(): Promise<void> {
-    const player = this.player;
-    if (player === null) {
-      return;
-    }
-    try {
-      if (this.state.positionMs >= this.state.durationMs && this.state.durationMs > 0) {
-        await player.seek(0);
+  private resumeInternal(): void {
+    this.autoPlayCancelled = false;
+    this.desiredPlaying = true;
+    this.state.isPlaying = true;
+    this.pushSessionPlaybackState();
+    this.serializeOp('playPause', async (): Promise<void> => {
+      if (!this.desiredPlaying) {
+        return;
       }
-      await player.play();
-      await this.ensureTask();
-      this.syncPlaybackState();
-    } catch (err) {
-    }
+      const player = this.player;
+      if (player === null) {
+        return;
+      }
+      try {
+        if (this.state.positionMs >= this.state.durationMs && this.state.durationMs > 0) {
+          await player.seek(0);
+        }
+        await player.play();
+        await this.ensureTask();
+      } catch (err) {
+        this.desiredPlaying = false;
+        this.state.isPlaying = false;
+        this.pushSessionPlaybackState();
+      }
+    });
   }
 
   next(): void {
@@ -375,6 +412,8 @@ export class PlayerEngine {
     this.loadToken = this.loadToken + 1;
     this.loading = false;
     this.endHandled = true;
+    this.autoPlayCancelled = true;
+    this.desiredPlaying = false;
     const player = this.player;
     if (player !== null) {
       try {
@@ -462,6 +501,7 @@ export class PlayerEngine {
       this.playAt(0);
       return;
     }
+    this.desiredPlaying = false;
     this.state.isPlaying = false;
     this.pushSessionPlaybackState();
     this.stopTask();
@@ -492,6 +532,26 @@ export class PlayerEngine {
       return Promise.resolve();
     }
     const token = ++this.loadToken;
+    // 点击切歌瞬间就停掉旧播放并归零进度，不等网络链接解析，避免封面已切而歌曲仍在响。
+    this.autoPlayCancelled = !autoPlay;
+    this.desiredPlaying = false;
+    this.state.isPlaying = false;
+    const player = this.player;
+    if (player !== null) {
+      // reset 会立即停止播放并归零底层进度，避免与 pause 并发造成状态机竞态。
+      try {
+        player.reset().catch((): void => {
+        });
+      } catch (err) {
+      }
+    }
+    if (this.cachedFd >= 0) {
+      try {
+        fileIo.closeSync(this.cachedFd);
+      } catch (err) {
+      }
+      this.cachedFd = -1;
+    }
     this.state.track = track;
     this.state.queue = this.queue;
     this.state.currentIndex = index;
@@ -501,12 +561,34 @@ export class PlayerEngine {
     this.interruptionPaused = false;
     // 先锁住结束事件，等旧播放器 reset 完再放开，防止 completed/endOfStream 重复触发跳两首。
     this.endHandled = true;
+    this.loading = true;
     this.notifyTrack();
     this.pushSessionMetadata();
-    const run = this.loadChain.then((): Promise<void> => this.doLoadTrack(track, index, autoPlay, token));
-    this.loadChain = run.catch((): void => {
-    });
-    return run;
+    this.pushSessionPlaybackState();
+    return this.prepareAndLoadTrack(track, autoPlay, token);
+  }
+
+  /** 链接解析不进入播放器串行队列，慢网切歌不会被上一首的在途请求拖住。 */
+  private async prepareAndLoadTrack(track: Track, autoPlay: boolean, token: number): Promise<void> {
+    let cachedFile: string | null = null;
+    let audioUrl = '';
+    const audioKey = MediaCache.audioKey(track.id, track.audioUrl);
+    cachedFile = MediaCache.audioFile(audioKey);
+    if (cachedFile === null) {
+      try {
+        audioUrl = await MediaLinks.audioUrl(track.id, track.audioUrl);
+      } catch (err) {
+        if (token === this.loadToken) {
+          this.state.error = L10n.fmt('fmt_play_failed', [errText(err)]);
+          this.loading = false;
+        }
+        return;
+      }
+    }
+    if (token !== this.loadToken || this.state.track !== track) {
+      return;
+    }
+    await this.serializeOp('player', (): Promise<void> => this.doLoadTrack(track, autoPlay, token, audioKey, cachedFile, audioUrl));
   }
 
   /** 应用沙箱内的本地音频文件（本地音乐插件）：绝对路径且存在时直接走 fdSrc。 */
@@ -521,7 +603,8 @@ export class PlayerEngine {
     }
   }
 
-  private async doLoadTrack(track: Track, index: number, autoPlay: boolean, token: number): Promise<void> {
+  private async doLoadTrack(track: Track, autoPlay: boolean, token: number,
+    audioKey: string, cachedFile: string | null, audioUrl: string): Promise<void> {
     if (token !== this.loadToken || this.state.track !== track) {
       return;
     }
@@ -532,15 +615,6 @@ export class PlayerEngine {
       return;
     }
     try {
-      const audioKey = MediaCache.audioKey(track.id, track.audioUrl);
-      const cachedFile = MediaCache.audioFile(audioKey);
-      let audioUrl = '';
-      if (cachedFile === null) {
-        audioUrl = await MediaLinks.audioUrl(track.id, track.audioUrl);
-      }
-      if (token !== this.loadToken || this.state.track !== track) {
-        return;
-      }
       await player.reset();
       await this.waitForState(player, 'idle', 5000);
       if (this.cachedFd >= 0) {
@@ -578,16 +652,26 @@ export class PlayerEngine {
       // prepared 状态下才允许设置音频焦点/中断模式；提前设置会触发 AVPlayer error 事件。
       await this.system.configureInterruptMode(player);
       this.applyPlaybackRate(player, this.state.speed);
-      if (autoPlay) {
+      if (autoPlay && !this.autoPlayCancelled && token === this.loadToken) {
+        this.desiredPlaying = true;
         await player.play();
         await this.ensureTask();
+        // 播放启动期间用户可能已点暂停，只在意图仍为播放时同步图标。
+        if (this.desiredPlaying && token === this.loadToken) {
+          this.state.isPlaying = true;
+        }
+        this.pushSessionPlaybackState();
+      } else {
+        this.desiredPlaying = false;
+        this.state.isPlaying = false;
+        this.pushSessionPlaybackState();
       }
-      this.syncPlaybackState();
       if (localFile === null && audioUrl.length > 0) {
         MediaCache.cacheAudio(audioKey, audioUrl);
       }
     } catch (err) {
       if (token === this.loadToken) {
+        this.desiredPlaying = false;
         this.state.error = L10n.fmt('fmt_play_failed', [errText(err)]);
         this.state.isPlaying = false;
         this.pushSessionPlaybackState();
@@ -618,19 +702,30 @@ export class PlayerEngine {
     }
   }
 
-  private syncPlaybackState(): void {
+  /** 以 stateChange 回调状态为准；与 desiredPlaying 共同决定图标，避免异步回调导致状态错一位。 */
+  private syncPlaybackState(reported?: media.AVPlayerState): void {
     const player = this.player;
     if (player === null) {
       return;
     }
     try {
-      const playing = player.state === 'playing';
-      this.state.isPlaying = playing;
-      if (player.duration > 0) {
-        this.state.durationMs = player.duration;
+      const state = reported !== undefined ? reported : player.state;
+      if (state === 'playing') {
+        if (this.desiredPlaying) {
+          this.state.isPlaying = true;
+        }
+      } else if (state === 'error' || state === 'completed' || state === 'stopped' || !this.desiredPlaying) {
+        // 播放意图仍为播放时，忽略启动期迟到的 paused/prepared 回调，防止图标回跳。
+        this.desiredPlaying = false;
+        this.state.isPlaying = false;
       }
-      if (player.currentTime >= 0) {
-        this.state.positionMs = player.currentTime;
+      if (!this.loading) {
+        if (player.duration > 0) {
+          this.state.durationMs = player.duration;
+        }
+        if (player.currentTime >= 0) {
+          this.state.positionMs = player.currentTime;
+        }
       }
       this.pushSessionPlaybackState();
     } catch (err) {
