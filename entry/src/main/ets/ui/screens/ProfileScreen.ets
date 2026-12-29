@@ -2,8 +2,8 @@ import { Session, User, SavedLogin } from '../../data/Session';
 import { L10n } from '../../data/L10n';
 import { Theme, Typo, withAlpha } from '../Theme';
 import {
-  InkText, Kicker, Hairline, PageHeader, InkButton, TextAction, UnderlinedField,
-  AppTopBar,
+  InkText, Kicker, Hairline, PageHeader, InkButton, TextAction,
+  AppTopBar, ThemedRefreshBuilder,
 } from '../Components';
 import { InkGlyph } from '../Icons';
 import { AppUI, TopBarState } from '../AppState';
@@ -11,10 +11,14 @@ import { SecondaryTitleBar } from '../TopBar';
 import { AppNav } from '../AppNav';
 import { SignedImage } from '../SignedImage';
 import { ProfileStatsViewModel, ProfileViewModel } from '../ScreenViewModels';
+import { MusicRepository } from '../../data/MusicRepository';
 import { SettingRow } from './SettingsScreens';
 import {
-  PROVIDER_JIANYIN, providerLabel,
+  ProviderDescriptor,
 } from '../../data/ProviderTypes';
+import { ProviderRegistry } from '../../data/ProviderRegistry';
+import { FormModel, SchemaForm } from '../ProviderForms';
+import { providerSettingsTitle } from '../ProviderSettings';
 
 /** 第 4 页：只负责登录状态、账户入口、个人数据与设置入口。 */
 @ComponentV2
@@ -24,7 +28,9 @@ export struct ProfileScreen {
   @Local refreshing: boolean = false;
 
   aboutToAppear(): void {
-    this.vm.ensureLoaded();
+    if (MusicRepository.capabilities.login) {
+      this.vm.ensureLoaded();
+    }
   }
 
   @Monitor('vm.state')
@@ -69,26 +75,30 @@ export struct ProfileScreen {
 
   build() {
     Column({ space: 0 }) {
-      PageHeader({ title: '我的' })
-      Refresh({ refreshing: this.refreshing }) {
+      PageHeader({ title: MusicRepository.capabilities.login ? '我的' : '设置' })
+      Refresh({ refreshing: this.refreshing, builder: ThemedRefreshBuilder }) {
         Scroll() {
           Column({ space: 0 }) {
             Row().height(8)
-            if (Session.user === null) {
-              if (Session.guestMode) {
-                InkText({
-                  text: L10n.fmt('fmt_guest_mode', [Session.baseUrl]),
-                  style: Typo.bodySmall,
-                  color: Theme.ink.inkMuted,
-                  lines: 1,
-                })
-                  .width('100%')
-                  .padding({ top: 4, bottom: 4 })
+            if (MusicRepository.capabilities.login) {
+              if (Session.user === null) {
+                if (Session.guestMode) {
+                  InkText({
+                    text: L10n.fmt('fmt_guest_mode', [
+                      Session.baseUrl.length > 0 ? Session.baseUrl : ProviderRegistry.label(Session.providerKind),
+                    ]),
+                    style: Typo.bodySmall,
+                    color: Theme.ink.inkMuted,
+                    lines: 1,
+                  })
+                    .width('100%')
+                    .padding({ top: 4, bottom: 4 })
+                }
+                LoginEntryCard()
+              } else {
+                AccountCard({ user: Session.user as User })
+                this.statsPanel()
               }
-              LoginEntryCard()
-            } else {
-              AccountCard({ user: Session.user as User })
-              this.statsPanel()
             }
 
             Row().height(30)
@@ -105,7 +115,9 @@ export struct ProfileScreen {
 
             Row().height(26)
             InkText({
-              text: L10n.fmt('fmt_service', [Session.baseUrl]),
+              text: L10n.fmt('fmt_service', [
+                Session.baseUrl.length > 0 ? Session.baseUrl : ProviderRegistry.label(Session.providerKind),
+              ]),
               style: Typo.bodySmall,
               color: withAlpha(Theme.ink.inkMuted, 0.55),
               lines: 1,
@@ -243,32 +255,60 @@ struct StatItem {
   }
 }
 
-/** 登录 / 注册：服务器在设置里配置，这里只负责账号与密码。 */
+/** 登录 / 注册：字段由当前协议的描述符声明，界面只负责通用渲染。 */
 @ComponentV2
 export struct LoginScreen {
   @Local vm: ProfileViewModel = new ProfileViewModel();
   @Local registerMode: boolean = false;
-  @Local account: string = '';
-  @Local password: string = '';
-  @Local nickname: string = '';
+  @Local loginModel: FormModel = new FormModel([]);
+  @Local registerModel: FormModel = new FormModel([]);
   @Local bar: TopBarState = new TopBarState();
+
+  aboutToAppear(): void {
+    const descriptor = this.descriptor();
+    const login = new FormModel(descriptor.loginFields);
+    const logins = this.providerLogins();
+    if (logins.length > 0) {
+      login.set('account', logins[logins.length - 1].username);
+    }
+    this.loginModel = login;
+    this.registerModel = new FormModel(descriptor.registerFields);
+  }
+
+  private descriptor(): ProviderDescriptor {
+    const found = ProviderRegistry.find(Session.providerKind);
+    return found !== null ? found : ProviderRegistry.all()[0];
+  }
 
   private submit(): void {
     AppUI.keyboardHide();
+    const descriptor = this.descriptor();
     const server = Session.baseUrl;
-    if (server.length === 0) {
-      AppUI.toast('请先在「设置 → 网络设置」中填写服务器地址');
+    if (descriptor.hasConfigField('server') && server.length === 0) {
+      AppUI.toast(L10n.fmt('fmt_enter_server_in_plugin', [providerSettingsTitle(Session.providerKind)]));
       return;
     }
     if (this.registering()) {
-      this.vm.register(server, this.account, this.password, this.nickname)
+      const missing = this.registerModel.missingLabel();
+      if (missing.length > 0) {
+        AppUI.toast(L10n.fmt('fmt_fill_field', [missing]));
+        return;
+      }
+      this.vm.register(server, this.registerModel.value('username'),
+        this.registerModel.value('password'), this.registerModel.value('nickname'))
         .then((ok: boolean): void => {
           if (ok) {
             this.finishAuth();
           }
         });
     } else {
-      this.vm.login(Session.providerKind, server, this.account, this.password)
+      const missing = this.loginModel.missingLabel();
+      if (missing.length > 0) {
+        AppUI.toast(L10n.fmt('fmt_fill_field', [missing]));
+        return;
+      }
+      this.vm.login(server, this.loginModel.value('account'),
+        this.loginModel.value('password'))
         .then((ok: boolean): void => {
           if (ok) {
             this.finishAuth();
@@ -279,13 +319,17 @@ export struct LoginScreen {
 
   private enterGuest(): void {
     AppUI.keyboardHide();
+    const descriptor = this.descriptor();
+    if (!descriptor.capabilities.guest) {
+      return;
+    }
     const server = Session.baseUrl;
-    if (server.length === 0) {
-      AppUI.toast('请先在「设置 → 网络设置」中填写服务器地址');
+    if (descriptor.hasConfigField('server') && server.length === 0) {
+      AppUI.toast(L10n.fmt('fmt_enter_server_in_plugin', [providerSettingsTitle(Session.providerKind)]));
       return;
     }
     this.registerMode = false;
-    this.vm.guest(Session.providerKind, server).then((ok: boolean): void => {
+    this.vm.guest(server).then((ok: boolean): void => {
       if (ok) {
         this.finishAuth();
       }
@@ -304,9 +348,14 @@ export struct LoginScreen {
       saved.kind === Session.providerKind && saved.baseUrl === Session.baseUrl);
   }
 
-  /** 注册只属于 GuoBeng；从网络设置切到 Navidrome 后要立即退回登录态。 */
+  /** 注册入口是否显示由协议能力声明决定。 */
   private registering(): boolean {
-    return this.registerMode && Session.providerKind === PROVIDER_JIANYIN;
+    return this.registerMode && this.descriptor().capabilities.register;
+  }
+
+  private formFilled(): boolean {
+    const model = this.registering() ? this.registerModel : this.loginModel;
+    return model.fields.length > 0 && model.missingLabel().length === 0;
   }
 
   build() {
@@ -324,7 +373,7 @@ export struct LoginScreen {
             Row().height(8)
             InkText({
               text: this.registering() ? '注册后即可同步歌单与收藏。'
-                : '登录后即可同步你的歌单与收藏。',
+                : L10n.fmt('fmt_sign_in_sync', [this.descriptor().label]),
               style: Typo.bodyMedium,
               color: Theme.ink.inkMuted,
             })
@@ -340,7 +389,7 @@ export struct LoginScreen {
                       InkGlyph({ name: 'person', boxSize: 14, color: Theme.ink.inkMuted })
                       Row().width(7).height(1)
                       InkText({
-                        text: `${saved.nickname} · ${providerLabel(saved.kind)} · ${saved.host}`,
+                        text: `${saved.nickname} · ${ProviderRegistry.label(saved.kind)} · ${saved.host}`,
                         style: Typo.labelLarge,
                         color: Theme.ink.ink,
                         lines: 1,
@@ -351,7 +400,7 @@ export struct LoginScreen {
                     .backgroundColor(Theme.ink.fill)
                     .padding({ left: 13, right: 13, top: 9, bottom: 9 })
                     .onClick((): void => {
-                      this.account = saved.username;
+                      this.loginModel.set('account', saved.username);
                     })
                     .gesture(LongPressGesture({ repeat: false, duration: 500 })
                       .onAction((): void => {
@@ -369,66 +418,42 @@ export struct LoginScreen {
             }
 
             Row().height(30)
-            UnderlinedField({
-              value: this.account,
-              onValueChange: (v: string): void => {
-                this.account = v;
-              },
-              label: this.registering() ? '用户名' : '账号',
-              placeholder: this.registering() ? '设置一个用户名' : '你的账号',
-              enterKey: EnterKeyType.Next,
-            })
             if (this.registering()) {
-              Row().height(18)
-              UnderlinedField({
-                value: this.nickname,
-                onValueChange: (v: string): void => {
-                  this.nickname = v;
-                },
-                label: '昵称',
-                placeholder: '可留空',
-                enterKey: EnterKeyType.Next,
+              SchemaForm({
+                model: this.registerModel,
+                onSubmit: (): void => this.submit(),
+              })
+            } else {
+              SchemaForm({
+                model: this.loginModel,
+                onSubmit: (): void => this.submit(),
               })
             }
-            Row().height(18)
-            UnderlinedField({
-              value: this.password,
-              onValueChange: (v: string): void => {
-                this.password = v;
-              },
-              label: '密码',
-              placeholder: '输入密码',
-              isPassword: true,
-              enterKey: EnterKeyType.Done,
-              onImeAction: (): void => {
-                if (this.account.length > 0 && this.password.length > 0) {
-                  this.submit();
-                }
-              },
-            })
             if (this.vm.state.error.length > 0) {
-              Row().height(12)
+              Row().height(4)
               InkText({ text: this.vm.state.error, style: Typo.bodySmall, color: Theme.ink.danger })
             }
-            Row().height(28)
+            Row().height(20)
             InkButton({
               text: this.registering() ? '注册并登录' : '登录',
               onTap: (): void => this.submit(),
-              isEnabled: this.account.length > 0 && this.password.length > 0,
+              isEnabled: this.formFilled() && !this.vm.state.loading,
               loading: this.vm.state.loading,
             })
-            Row().height(4)
-            Row() {
-              TextAction({
-                text: '仅浏览（游客模式）',
-                onTap: (): void => this.enterGuest(),
-                color: Theme.ink.inkSoft,
-              })
+            if (this.descriptor().capabilities.guest) {
+              Row().height(4)
+              Row() {
+                TextAction({
+                  text: '仅浏览（游客模式）',
+                  onTap: (): void => this.enterGuest(),
+                  color: Theme.ink.inkSoft,
+                })
+              }
+              .width('100%')
+              .justifyContent(FlexAlign.Center)
             }
-            .width('100%')
-            .justifyContent(FlexAlign.Center)
 
-            if (Session.providerKind === PROVIDER_JIANYIN) {
+            if (this.descriptor().capabilities.register) {
               Row().height(2)
               Row() {
                 TextAction({

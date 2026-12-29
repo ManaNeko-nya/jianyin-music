@@ -1,7 +1,7 @@
 import { Track } from '../data/Models';
 import { Typo, Theme, withAlpha } from './Theme';
 import {
-  InkText, TrackRow, TinySpinner,
+  InkText, TrackRow, TinySpinner, ThemedRefreshBuilder,
 } from './Components';
 import { InkGlyph } from './Icons';
 import { AppNav } from './AppNav';
@@ -158,7 +158,7 @@ export struct SongListPage {
   build() {
     Stack({ alignContent: Alignment.BottomEnd }) {
       if (this.pullRefresh) {
-        Refresh({ refreshing: this.refreshing }) {
+        Refresh({ refreshing: this.refreshing, builder: ThemedRefreshBuilder }) {
           this.songList()
         }
         .onRefreshing(() => this.onRefresh())
@@ -309,6 +309,7 @@ export struct SongListPage {
         track: item,
         index: this.indexOffset + index,
         isCurrent: item.id === this.currentTrackId,
+        isPlaying: Player.state.isPlaying,
         showCover: this.showCover,
         selectionMode: this.selectionMode,
         selected: this.selectedIds.has(item.id),

@@ -1,10 +1,6 @@
 {
   "string": [
     {
-      "name": "module_desc",
-      "value": "JianYin main module"
-    },
-    {
       "name": "EntryAbility_desc",
       "value": "JianYin - music client"
     },
@@ -13,668 +9,8 @@
       "value": "JianYin"
     },
     {
-      "name": "s_unknown_artist",
-      "value": "Unknown artist"
-    },
-    {
-      "name": "s_failed_to_load",
-      "value": "Failed to load"
-    },
-    {
-      "name": "s_album",
-      "value": "Album"
-    },
-    {
-      "name": "s_select_all",
-      "value": "Select all"
-    },
-    {
-      "name": "s_play_all",
-      "value": "Play all"
-    },
-    {
-      "name": "s_playlist",
-      "value": "Playlist"
-    },
-    {
-      "name": "s_added_to_queue",
-      "value": "Added to queue"
-    },
-    {
-      "name": "s_more",
-      "value": "More"
-    },
-    {
-      "name": "s_library",
-      "value": "Library"
-    },
-    {
-      "name": "s_profile",
-      "value": "Profile"
-    },
-    {
-      "name": "s_deselect_all",
-      "value": "Deselect all"
-    },
-    {
-      "name": "s_songs",
-      "value": "Songs"
-    },
-    {
-      "name": "s_unknown_album",
-      "value": "Unknown album"
-    },
-    {
-      "name": "s_sign_in",
-      "value": "Sign in"
-    },
-    {
-      "name": "s_retry",
-      "value": "Retry"
-    },
-    {
-      "name": "s_next",
-      "value": "Next"
-    },
-    {
-      "name": "s_home",
-      "value": "Home"
-    },
-    {
-      "name": "s_failed_to_load_songs",
-      "value": "Failed to load songs"
-    },
-    {
-      "name": "s_playlist_name_cannot_be_empty",
-      "value": "Playlist name cannot be empty"
-    },
-    {
-      "name": "s_failed_to_load_lyrics",
-      "value": "Failed to load lyrics"
-    },
-    {
-      "name": "s_done",
-      "value": "Done"
-    },
-    {
-      "name": "s_tracks",
-      "value": "Tracks"
-    },
-    {
-      "name": "s_search",
-      "value": "Search"
-    },
-    {
-      "name": "s_queue",
-      "value": "Queue"
-    },
-    {
-      "name": "s_comments",
-      "value": "Comments"
-    },
-    {
-      "name": "s_duration",
-      "value": "Duration"
-    },
-    {
-      "name": "s_add_to_playlist",
-      "value": "Add to playlist"
-    },
-    {
-      "name": "s_rename_playlist",
-      "value": "Rename playlist"
-    },
-    {
-      "name": "s_new_playlist",
-      "value": "New playlist"
-    },
-    {
-      "name": "s_appearance",
-      "value": "Appearance"
-    },
-    {
-      "name": "s_try_another_keyword",
-      "value": "Try another keyword"
-    },
-    {
-      "name": "s_add_to_queue",
-      "value": "Add to queue"
-    },
-    {
-      "name": "s_add_to_another_playlist",
-      "value": "Add to another playlist"
-    },
-    {
-      "name": "s_cancel",
-      "value": "Cancel"
-    },
-    {
-      "name": "s_close",
-      "value": "Close"
-    },
-    {
-      "name": "s_sign_in_to_view_your_playlists",
-      "value": "Sign in to view\nyour playlists"
-    },
-    {
-      "name": "s_sign_in_to_sync_favorites_and_playlist_order",
-      "value": "Sign in to sync favorites and playlist order."
-    },
-    {
-      "name": "s_sign_in_2",
-      "value": "Sign in"
-    },
-    {
-      "name": "s_pause",
-      "value": "Pause"
-    },
-    {
-      "name": "s_play",
-      "value": "Play"
-    },
-    {
-      "name": "s_failed_to_create_playlist",
-      "value": "Failed to create playlist"
-    },
-    {
-      "name": "s_failed_to_save_playlist_order",
-      "value": "Failed to save playlist order"
-    },
-    {
-      "name": "s_rename_failed",
-      "value": "Rename failed"
-    },
-    {
-      "name": "s_failed_to_delete_playlist",
-      "value": "Failed to delete playlist"
-    },
-    {
-      "name": "s_failed_to_save_track_order",
-      "value": "Failed to save track order"
-    },
-    {
-      "name": "s_search_failed",
-      "value": "Search failed"
-    },
-    {
-      "name": "s_sign_in_failed",
-      "value": "Sign in failed"
-    },
-    {
-      "name": "s_failed_to_connect_in_guest_mode",
-      "value": "Failed to connect in guest mode"
-    },
-    {
-      "name": "s_registration_failed",
-      "value": "Registration failed"
-    },
-    {
-      "name": "s_failed_to_load_comments",
-      "value": "Failed to load comments"
-    },
-    {
-      "name": "s_sign_in_to_comment",
-      "value": "Sign in to comment"
-    },
-    {
-      "name": "s_comment_posted",
-      "value": "Comment posted"
-    },
-    {
-      "name": "s_failed_to_send_comment",
-      "value": "Failed to send comment"
-    },
-    {
-      "name": "s_search_songs_albums",
-      "value": "Search songs, albums"
-    },
-    {
-      "name": "s_no_songs",
-      "value": "No songs"
-    },
-    {
-      "name": "s_this_album_has_no_songs",
-      "value": "This album has no songs"
-    },
-    {
-      "name": "s_upload_audio_in_the_admin_panel_to_play",
-      "value": "Upload audio in the admin panel to play"
-    },
-    {
-      "name": "s_unknown_year",
-      "value": "Unknown year"
-    },
-    {
-      "name": "s_no_genre",
-      "value": "No genre"
-    },
-    {
-      "name": "s_artist",
-      "value": "Artist"
-    },
-    {
-      "name": "s_no_public_albums_yet",
-      "value": "No public albums yet"
-    },
-    {
-      "name": "s_albums_by_this_artist_will_appear_here",
-      "value": "Albums by this artist will appear here"
-    },
-    {
-      "name": "s_no_tracks_yet",
-      "value": "No tracks yet"
-    },
-    {
-      "name": "s_collaborations_by_this_artist_will_appear_here",
-      "value": "Collaborations by this artist will appear here"
-    },
-    {
-      "name": "s_for_you",
-      "value": "For you"
-    },
-    {
-      "name": "s_all_albums",
-      "value": "All albums"
-    },
-    {
-      "name": "s_recently_added",
-      "value": "Recently added"
-    },
-    {
-      "name": "s_popular_albums",
-      "value": "Popular albums"
-    },
-    {
-      "name": "s_select_songs",
-      "value": "Select songs"
-    },
-    {
-      "name": "s_no_songs_in_the_library",
-      "value": "No songs in the library"
-    },
-    {
-      "name": "s_they_will_appear_after_the_admin_adds_them",
-      "value": "They will appear after the admin adds them"
-    },
-    {
-      "name": "s_no_albums_in_the_library",
-      "value": "No albums in the library"
-    },
-    {
-      "name": "s_they_will_appear_after_the_admin_adds_them_2",
-      "value": "They will appear after the admin adds them"
-    },
-    {
-      "name": "s_playback_speed",
-      "value": "Playback speed"
-    },
-    {
-      "name": "s_collapse",
-      "value": "Collapse"
-    },
-    {
-      "name": "s_swipe_left_or_right_for_lyrics",
-      "value": "Swipe left or right for lyrics"
-    },
-    {
-      "name": "s_no_lyrics",
-      "value": "No lyrics"
-    },
-    {
-      "name": "s_this_track_has_no_lrc_lyrics",
-      "value": "This track has no LRC lyrics"
-    },
-    {
-      "name": "s_previous",
-      "value": "Previous"
-    },
-    {
-      "name": "s_lyrics",
-      "value": "Lyrics"
-    },
-    {
-      "name": "s_queue_2",
-      "value": "Queue"
-    },
-    {
-      "name": "s_no_comments_yet",
-      "value": "No comments yet"
-    },
-    {
-      "name": "s_share_your_thoughts",
-      "value": "Share your thoughts"
-    },
-    {
-      "name": "s_loading",
-      "value": "Loading…"
-    },
-    {
-      "name": "s_view_more_comments",
-      "value": "View more comments"
-    },
-    {
-      "name": "s_sign_in_to_comment_2",
-      "value": "Sign in to comment"
-    },
-    {
-      "name": "s_say_something",
-      "value": "Say something…"
-    },
-    {
-      "name": "s_listen",
-      "value": "Listen"
-    },
-    {
-      "name": "s_view_album",
-      "value": "View album"
-    },
-    {
-      "name": "s_choose_a_playlist",
-      "value": "Choose a playlist"
-    },
-    {
-      "name": "s_just_now",
-      "value": "Just now"
-    },
-    {
-      "name": "s_failed_to_remove_from_playlist",
-      "value": "Failed to remove from playlist"
-    },
-    {
-      "name": "s_this_playlist_has_no_songs",
-      "value": "This playlist has no songs"
-    },
-    {
-      "name": "s_long_press_a_song_in_the_library_to_add_it",
-      "value": "Long-press a song in the library to add it"
-    },
-    {
-      "name": "s_save",
-      "value": "Save"
-    },
-    {
-      "name": "s_tap_songs_to_select",
-      "value": "Tap songs to select"
-    },
-    {
-      "name": "s_long_press_a_song_to_reorder",
-      "value": "Long-press a song to reorder"
-    },
-    {
-      "name": "s_no_playlists_yet",
-      "value": "No playlists yet"
-    },
-    {
-      "name": "s_tap_in_the_top_right_to_create_your_first_playli",
-      "value": "Tap + in the top right to create your first playlist"
-    },
-    {
-      "name": "s_create",
-      "value": "Create"
-    },
-    {
-      "name": "s_sign_in_to_sync_playlists_and_favorites",
-      "value": "Sign in to sync playlists and favorites"
-    },
-    {
-      "name": "s_settings",
-      "value": "Settings"
-    },
-    {
-      "name": "s_about_jianyin",
-      "value": "About JianYin"
-    },
-    {
-      "name": "s_version_server_and_client_information",
-      "value": "Version, server, and client information"
-    },
-    {
-      "name": "s_create_account",
-      "value": "Create account"
-    },
-    {
-      "name": "s_register_to_sync_playlists_and_favorites",
-      "value": "Register to sync playlists and favorites."
-    },
-    {
-      "name": "s_server_account_and_tokens_are_stored_on_this_dev",
-      "value": "Server, account, and tokens are stored on this device and can be changed anytime."
-    },
-    {
-      "name": "s_service_type",
-      "value": "Service type"
-    },
-    {
-      "name": "s_quick_fill",
-      "value": "Quick fill"
-    },
-    {
-      "name": "s_login_record_deleted",
-      "value": "Login record deleted"
-    },
-    {
-      "name": "s_server_address",
-      "value": "Server address"
-    },
-    {
-      "name": "s_username",
-      "value": "Username"
-    },
-    {
-      "name": "s_account",
-      "value": "Account"
-    },
-    {
-      "name": "s_choose_a_username",
-      "value": "Choose a username"
-    },
-    {
-      "name": "s_your_account",
-      "value": "Your account"
-    },
-    {
-      "name": "s_nickname",
-      "value": "Nickname"
-    },
-    {
-      "name": "s_optional",
-      "value": "Optional"
-    },
-    {
-      "name": "s_password",
-      "value": "Password"
-    },
-    {
-      "name": "s_enter_password",
-      "value": "Enter password"
-    },
-    {
-      "name": "s_register_and_sign_in",
-      "value": "Register and sign in"
-    },
-    {
-      "name": "s_sign_in_3",
-      "value": "Sign in"
-    },
-    {
-      "name": "s_browse_only_guest_mode",
-      "value": "Browse only (guest mode)"
-    },
-    {
-      "name": "s_already_have_an_account_sign_in",
-      "value": "Already have an account? Sign in"
-    },
-    {
-      "name": "s_no_account_create_one",
-      "value": "No account? Create one"
-    },
-    {
-      "name": "s_super_admin",
-      "value": "Super admin"
-    },
-    {
-      "name": "s_admin",
-      "value": "Admin"
-    },
-    {
-      "name": "s_user",
-      "value": "User"
-    },
-    {
-      "name": "s_sign_out",
-      "value": "Sign out"
-    },
-    {
-      "name": "s_search_your_library",
-      "value": "Search your library"
-    },
-    {
-      "name": "s_enter_a_song_album_or_artist",
-      "value": "Enter a song, album, or artist"
-    },
-    {
-      "name": "s_no_songs_found",
-      "value": "No songs found"
-    },
-    {
-      "name": "s_open_github",
-      "value": "Open GitHub"
-    },
-    {
-      "name": "s_jianyin",
-      "value": "JianYin"
-    },
-    {
-      "name": "s_version_1_1_3",
-      "value": "Version 1.1.3"
-    },
-    {
-      "name": "s_a_music_frontend_that_feels_closer_to_a_mainstre",
-      "value": "A music frontend that feels closer to a mainstream streaming service"
-    },
-    {
-      "name": "s_our_philosophy_is_to_make_the_experience_feel_cl",
-      "value": "Our philosophy is to make the experience feel closer to a mainstream music streaming platform, not just a local music player. Covers, recommendations, albums, and artists are right there when you open the app; playback, queue, lyrics, search, and playlists sit where you expect them. The interface stays restrained, the motion is smooth, and the hierarchy is clear. Your music stays on your own server: no cloud account, no single-backend lock-in. GuoBeng and Navidrome/Subsonic are both supported, and guest mode lets you browse servers that do not allow sign-in."
-    },
-    {
-      "name": "s_open_source_backends",
-      "value": "Open-source backends"
-    },
-    {
-      "name": "s_about",
-      "value": "About"
-    },
-    {
-      "name": "s_remove_from_playlist",
-      "value": "Remove from playlist"
-    },
-    {
-      "name": "s_failed_to_load_playlists",
-      "value": "Failed to load playlists"
-    },
-    {
-      "name": "s_no_other_playlists_create_one_on_the_playlists_p",
-      "value": "No other playlists. Create one on the Playlists page first."
-    },
-    {
-      "name": "s_remove_from_this_playlist",
-      "value": "Remove from this playlist"
-    },
-    {
-      "name": "s_playlist_name",
-      "value": "Playlist name"
-    },
-    {
-      "name": "s_name_your_playlist",
-      "value": "Name your playlist"
-    },
-    {
-      "name": "s_the_playlist_will_be_deleted_the_songs_stay_in_y",
-      "value": "The playlist will be deleted; the songs stay in your library."
-    },
-    {
-      "name": "s_delete",
-      "value": "Delete"
-    },
-    {
-      "name": "s_playlist_actions",
-      "value": "Playlist actions"
-    },
-    {
-      "name": "s_delete_playlist",
-      "value": "Delete playlist"
-    },
-    {
-      "name": "s_failed_to_add_to_playlist",
-      "value": "Failed to add to playlist"
-    },
-    {
-      "name": "s_long_press_to_reorder",
-      "value": "Long-press to reorder"
-    },
-    {
-      "name": "fmt_selected_count",
-      "value": "Selected · %d"
-    },
-    {
-      "name": "fmt_songs_count",
-      "value": "Songs · %d"
-    },
-    {
-      "name": "fmt_albums_count",
-      "value": "Albums · %d"
-    },
-    {
-      "name": "fmt_playlists_count",
-      "value": "Playlists · %d"
-    },
-    {
-      "name": "fmt_loaded_all_songs",
-      "value": "All loaded · %d songs"
-    },
-    {
-      "name": "fmt_loaded_all_albums",
-      "value": "All loaded · %d albums"
-    },
-    {
-      "name": "fmt_queue_count",
-      "value": "Queue · %d"
-    },
-    {
-      "name": "fmt_comments_count",
-      "value": "Comments · %d"
-    },
-    {
-      "name": "fmt_minutes_ago",
-      "value": "%d min ago"
-    },
-    {
-      "name": "fmt_hours_ago",
-      "value": "%d hr ago"
-    },
-    {
-      "name": "fmt_days_ago",
-      "value": "%d d ago"
-    },
-    {
-      "name": "fmt_service",
-      "value": "Service · %s"
-    },
-    {
-      "name": "fmt_guest_mode",
-      "value": "Guest mode · %s"
-    },
-    {
-      "name": "fmt_no_results",
-      "value": "No results for \"%s\""
-    },
-    {
       "name": "fmt_add_tracks",
       "value": "Add %d songs to playlist"
-    },
-    {
-      "name": "fmt_delete_playlist",
-      "value": "Delete \"%s\"?"
     },
     {
       "name": "fmt_added_to_playlist",
@@ -685,252 +21,192 @@
       "value": "%s · %s"
     },
     {
+      "name": "fmt_albums_count",
+      "value": "Albums · %d"
+    },
+    {
       "name": "fmt_artist_counts",
       "value": "%d albums · %d songs"
     },
     {
-      "name": "fmt_restart_required",
-      "value": "Restart required"
+      "name": "fmt_comments_count",
+      "value": "Comments · %d"
     },
     {
-      "name": "fmt_restart_body",
-      "value": "Language or service settings changed. Fully close and reopen the app for the change to take effect."
+      "name": "fmt_confirm_clear_library",
+      "value": "All %d imported songs and their app files will be deleted permanently."
+    },
+    {
+      "name": "fmt_confirm_delete_selected",
+      "value": "The %d selected songs will be removed from the local library and their app audio copies deleted."
+    },
+    {
+      "name": "fmt_confirm_delete_track",
+      "value": "\"%s\" and its app audio copy will be deleted permanently."
+    },
+    {
+      "name": "fmt_current_selector",
+      "value": "Current: %s · Select and switch"
+    },
+    {
+      "name": "fmt_current_using",
+      "value": "Using: %s"
+    },
+    {
+      "name": "fmt_days_ago",
+      "value": "%d d ago"
+    },
+    {
+      "name": "fmt_delete_playlist",
+      "value": "Delete \"%s\"?"
+    },
+    {
+      "name": "fmt_deleted_local_songs",
+      "value": "Deleted %d local songs"
+    },
+    {
+      "name": "fmt_enter_server_in_plugin",
+      "value": "Please set the server address in Settings → %s first"
+    },
+    {
+      "name": "fmt_fill_field",
+      "value": "Please fill in %s"
     },
     {
       "name": "fmt_got_it",
       "value": "Got it"
     },
     {
+      "name": "fmt_guest_mode",
+      "value": "Guest mode · %s"
+    },
+    {
+      "name": "fmt_hours_ago",
+      "value": "%d hr ago"
+    },
+    {
+      "name": "fmt_imported_songs",
+      "value": "Imported %d songs"
+    },
+    {
       "name": "fmt_language",
       "value": "Language"
-    },
-    {
-      "name": "fmt_language_system",
-      "value": "Follow system"
-    },
-    {
-      "name": "fmt_language_zh",
-      "value": "Chinese"
     },
     {
       "name": "fmt_language_en",
       "value": "English"
     },
     {
+      "name": "fmt_language_en_desc",
+      "value": "Always use English"
+    },
+    {
+      "name": "fmt_language_system",
+      "value": "Follow system"
+    },
+    {
       "name": "fmt_language_system_desc",
       "value": "Use the system language"
+    },
+    {
+      "name": "fmt_language_zh",
+      "value": "Chinese"
     },
     {
       "name": "fmt_language_zh_desc",
       "value": "Always use Chinese"
     },
     {
-      "name": "fmt_language_en_desc",
-      "value": "Always use English"
+      "name": "fmt_loaded_all_albums",
+      "value": "All loaded · %d albums"
     },
     {
-      "name": "s_follow_system",
-      "value": "Follow system"
+      "name": "fmt_loaded_all_songs",
+      "value": "All loaded · %d songs"
     },
     {
-      "name": "s_light",
-      "value": "Light"
+      "name": "fmt_local_total_songs",
+      "value": "%d songs"
     },
     {
-      "name": "s_dark",
-      "value": "Dark"
+      "name": "fmt_local_unsupported",
+      "value": "Local Music does not support %s"
     },
     {
-      "name": "s_follow_system_dark",
-      "value": "Follow the system dark mode"
+      "name": "fmt_local_usage",
+      "value": "Storage used · %d songs imported"
     },
     {
-      "name": "s_always_light",
-      "value": "Always use the light theme"
+      "name": "fmt_minutes_ago",
+      "value": "%d min ago"
     },
     {
-      "name": "s_always_dark",
-      "value": "Always use the dark theme"
+      "name": "fmt_no_other_playlists",
+      "value": "No other playlists yet. You can create one."
     },
     {
-      "name": "s_play_in_order",
-      "value": "Play in order"
+      "name": "fmt_no_results",
+      "value": "No results for \"%s\""
     },
     {
-      "name": "s_repeat_all",
-      "value": "Repeat all"
+      "name": "fmt_play_failed",
+      "value": "Playback failed: %s"
     },
     {
-      "name": "s_repeat_one",
-      "value": "Repeat one"
+      "name": "fmt_player_init_failed",
+      "value": "Player initialization failed: %s"
     },
     {
-      "name": "s_shuffle",
-      "value": "Shuffle"
+      "name": "fmt_playlists_count",
+      "value": "Playlists · %d"
     },
     {
-      "name": "s_chinese",
-      "value": "Chinese"
+      "name": "fmt_queue_count",
+      "value": "Queue · %d"
     },
     {
-      "name": "s_english",
-      "value": "English"
+      "name": "fmt_restart_body",
+      "value": "Language or service settings changed. Fully close and reopen the app for the change to take effect."
     },
     {
-      "name": "s_system_language",
-      "value": "Use the system language"
+      "name": "fmt_restart_required",
+      "value": "Restart required"
     },
     {
-      "name": "s_always_chinese",
-      "value": "Always use Chinese"
+      "name": "fmt_selected_count",
+      "value": "Selected · %d"
     },
     {
-      "name": "s_always_english",
-      "value": "Always use English"
+      "name": "fmt_service",
+      "value": "Service · %s"
     },
     {
-      "name": "s_language",
-      "value": "Language"
+      "name": "fmt_setup_config",
+      "value": "Configure connection details for %s; fields are declared by the protocol."
     },
     {
-      "name": "s_single",
-      "value": "Single"
+      "name": "fmt_sign_in_sync",
+      "value": "Sign in to %s to sync your playlists and favorites."
     },
     {
-      "name": "s_soundtrack",
-      "value": "Soundtrack"
+      "name": "fmt_songs_count",
+      "value": "Songs · %d"
     },
     {
-      "name": "s_compilation",
-      "value": "Compilation"
+      "name": "fmt_switching_to",
+      "value": "Switching to %s"
     },
     {
-      "name": "s_mini_album",
-      "value": "Mini album"
+      "name": "module_desc",
+      "value": "JianYin main module"
     },
     {
-      "name": "s_listener",
-      "value": "Listener"
+      "name": "s_a_music_frontend_that_feels_closer_to_a_mainstre",
+      "value": "A music frontend that feels closer to a mainstream streaming service"
     },
     {
-      "name": "s_network_error",
-      "value": "Network error"
-    },
-    {
-      "name": "s_request_failed",
-      "value": "Request failed"
-    },
-    {
-      "name": "s_session_expired",
-      "value": "Session expired. Please sign in again."
-    },
-    {
-      "name": "s_no_access_token",
-      "value": "Server did not return an access token"
-    },
-    {
-      "name": "s_no_register_token",
-      "value": "Server did not return a registration token"
-    },
-    {
-      "name": "s_non_json",
-      "value": "Server returned a non-JSON response"
-    },
-    {
-      "name": "s_non_subsonic",
-      "value": "Server returned a non-Subsonic response"
-    },
-    {
-      "name": "s_please_sign_in",
-      "value": "Please sign in first"
-    },
-    {
-      "name": "s_enter_server",
-      "value": "Please enter a server address"
-    },
-    {
-      "name": "s_not_subsonic",
-      "value": "This is not a Navidrome/Subsonic service"
-    },
-    {
-      "name": "s_no_register",
-      "value": "This service does not support registration"
-    },
-    {
-      "name": "s_no_comments",
-      "value": "This service does not support comments"
-    },
-    {
-      "name": "s_no_playlist_sort",
-      "value": "This service does not support playlist sorting"
-    },
-    {
-      "name": "s_no_track_sort",
-      "value": "This service does not support track reordering"
-    },
-    {
-      "name": "s_album_missing",
-      "value": "Album not found"
-    },
-    {
-      "name": "s_playlist_missing",
-      "value": "Playlist not found"
-    },
-    {
-      "name": "s_artist_missing",
-      "value": "Artist not found"
-    },
-    {
-      "name": "s_media_expired",
-      "value": "Media ID expired. Refresh the list."
-    },
-    {
-      "name": "s_subsonic_failed",
-      "value": "Subsonic request failed"
-    },
-    {
-      "name": "s_player_error",
-      "value": "Player entered an error state"
-    },
-    {
-      "name": "s_open_source_projects",
-      "value": "Open-source projects"
-    },
-    {
-      "name": "s_jianyin_client",
-      "value": "JianYin client"
-    },
-    {
-      "name": "s_guobeng_backend",
-      "value": "GuoBeng backend"
-    },
-    {
-      "name": "s_settings_network_desc",
-      "value": "Service type, server address, IP protocol and fallback DNS"
-    },
-    {
-      "name": "s_playback_settings",
-      "value": "Playback"
-    },
-    {
-      "name": "s_playback_settings_desc",
-      "value": "Cover colors for the player and mini bar"
-    },
-    {
-      "name": "s_theme_settings",
-      "value": "Appearance"
-    },
-    {
-      "name": "s_theme_settings_desc",
-      "value": "Light/dark appearance and interface language"
-    },
-    {
-      "name": "s_licenses",
-      "value": "Licenses"
-    },
-    {
-      "name": "s_licenses_desc",
-      "value": "Open source projects and license information"
+      "name": "s_about",
+      "value": "About"
     },
     {
       "name": "s_about_app",
@@ -941,148 +217,116 @@
       "value": "Version and client information"
     },
     {
-      "name": "s_network_settings",
-      "value": "Network"
+      "name": "s_about_jianyin",
+      "value": "About JianYin"
     },
     {
-      "name": "s_sign_out_before_switching",
-      "value": "Sign out on the account page before switching the service type"
+      "name": "s_account",
+      "value": "Account"
     },
     {
-      "name": "s_network_locked",
-      "value": "You cannot switch the service type while signed in; sign in again after changing the server address."
-    },
-    {
-      "name": "s_network_hint_subsonic",
-      "value": "Use the Navidrome/Subsonic root URL, usually port 4533, without /rest"
-    },
-    {
-      "name": "s_network_hint_guobeng",
-      "value": "On a phone, use your computer's LAN IP and port, e.g. http://your-server:8000"
-    },
-    {
-      "name": "s_ip_protocol",
-      "value": "IP protocol"
-    },
-    {
-      "name": "s_ip_both",
-      "value": "Both"
-    },
-    {
-      "name": "s_ipv4",
-      "value": "IPv4"
-    },
-    {
-      "name": "s_ipv6",
-      "value": "IPv6"
-    },
-    {
-      "name": "s_ip_protocol_desc",
-      "value": "Preferred address family when resolving the server domain; \"Both\" prefers IPv6 when the device has one available."
-    },
-    {
-      "name": "s_domain_resolution",
-      "value": "DNS resolution"
-    },
-    {
-      "name": "s_dns_ali",
-      "value": "Alibaba DNS"
-    },
-    {
-      "name": "s_dns_tencent",
-      "value": "Tencent DNS"
-    },
-    {
-      "name": "s_doh_endpoint",
-      "value": "DoH endpoint"
-    },
-    {
-      "name": "s_fallback_dns",
-      "value": "Fallback DNS servers"
-    },
-    {
-      "name": "s_dns_desc",
-      "value": "When system DNS fails, the server IP is looked up through the DoH endpoint first, then these DNS servers are used. Separate multiple addresses with commas."
-    },
-    {
-      "name": "s_network_saved",
-      "value": "Network settings saved"
-    },
-    {
-      "name": "s_cover_color",
-      "value": "Cover colors"
-    },
-    {
-      "name": "s_average_color",
-      "value": "Average"
-    },
-    {
-      "name": "s_vivid_color",
-      "value": "Vivid"
-    },
-    {
-      "name": "s_average_color_desc",
-      "value": "Average of the whole cover, softer tones"
-    },
-    {
-      "name": "s_vivid_color_desc",
-      "value": "The cover's most vivid color, for a more distinctive background"
-    },
-    {
-      "name": "s_cover_color_desc",
-      "value": "The extracted color is used for the player background and mini bar; light covers switch to a light background with dark text."
-    },
-    {
-      "name": "s_this_project",
-      "value": "This project"
-    },
-    {
-      "name": "s_license_body",
-      "value": "The JianYin client is released under the MIT license. You may use, modify and redistribute it, but must keep the copyright and license notices."
-    },
-    {
-      "name": "s_license_link_hint",
-      "value": "Open source licenses are listed under Settings → Licenses."
+      "name": "s_account_readonly",
+      "value": "Account profiles on Navidrome/Subsonic are managed by the server; the client only shows them."
     },
     {
       "name": "s_account_title",
       "value": "Account"
     },
     {
-      "name": "s_save_nickname",
-      "value": "Save nickname"
+      "name": "s_add_to_another_playlist",
+      "value": "Add to another playlist"
     },
     {
-      "name": "s_nickname_placeholder",
-      "value": "Shown on comments and your account card"
+      "name": "s_add_to_playlist",
+      "value": "Add to playlist"
     },
     {
-      "name": "s_nickname_required",
-      "value": "Nickname cannot be empty"
+      "name": "s_add_to_queue",
+      "value": "Add to queue"
     },
     {
-      "name": "s_nickname_updated",
-      "value": "Nickname updated"
+      "name": "s_added_to_queue",
+      "value": "Added to queue"
     },
     {
-      "name": "s_change_avatar",
-      "value": "Change avatar"
+      "name": "s_admin",
+      "value": "Admin"
     },
     {
-      "name": "s_uploading",
-      "value": "Uploading…"
+      "name": "s_album",
+      "value": "Album"
     },
     {
-      "name": "s_avatar_updated",
-      "value": "Avatar updated"
+      "name": "s_album_missing",
+      "value": "Album not found"
+    },
+    {
+      "name": "s_albums_by_this_artist_will_appear_here",
+      "value": "No albums found"
+    },
+    {
+      "name": "s_all_albums",
+      "value": "All albums"
+    },
+    {
+      "name": "s_already_have_an_account_sign_in",
+      "value": "Already have an account? Sign in"
+    },
+    {
+      "name": "s_always_chinese",
+      "value": "Always use Chinese"
+    },
+    {
+      "name": "s_always_dark",
+      "value": "Always use the dark theme"
+    },
+    {
+      "name": "s_always_english",
+      "value": "Always use English"
+    },
+    {
+      "name": "s_always_light",
+      "value": "Always use the light theme"
+    },
+    {
+      "name": "s_appearance",
+      "value": "Appearance"
+    },
+    {
+      "name": "s_artist",
+      "value": "Artist"
+    },
+    {
+      "name": "s_artist_missing",
+      "value": "Artist not found"
     },
     {
       "name": "s_avatar_failed",
       "value": "Failed to change avatar"
     },
     {
-      "name": "s_account_readonly",
-      "value": "Account profiles on Navidrome/Subsonic are managed by the server; the client only shows them."
+      "name": "s_avatar_updated",
+      "value": "Avatar updated"
+    },
+    {
+      "name": "s_average_color",
+      "value": "Average"
+    },
+    {
+      "name": "s_average_color_desc",
+      "value": "Average of the whole cover, softer tones"
+    },
+    {
+      "name": "s_browse_only_guest_mode",
+      "value": "Browse only (guest mode)"
+    },
+    {
+      "name": "s_cancel",
+      "value": "Cancel"
+    },
+    {
+      "name": "s_change_avatar",
+      "value": "Change avatar"
     },
     {
       "name": "s_change_password",
@@ -1093,8 +337,116 @@
       "value": "Enter your current password to set a new one"
     },
     {
-      "name": "s_old_password",
-      "value": "Current password"
+      "name": "s_chinese",
+      "value": "Chinese"
+    },
+    {
+      "name": "s_choose_a_playlist",
+      "value": "Choose a playlist"
+    },
+    {
+      "name": "s_choose_a_username",
+      "value": "Choose a username"
+    },
+    {
+      "name": "s_close",
+      "value": "Close"
+    },
+    {
+      "name": "s_collaborations_by_this_artist_will_appear_here",
+      "value": "No songs found"
+    },
+    {
+      "name": "s_collapse",
+      "value": "Collapse"
+    },
+    {
+      "name": "s_comment_posted",
+      "value": "Comment posted"
+    },
+    {
+      "name": "s_comments",
+      "value": "Comments"
+    },
+    {
+      "name": "s_compilation",
+      "value": "Compilation"
+    },
+    {
+      "name": "s_confirm_new_password",
+      "value": "Confirm new password"
+    },
+    {
+      "name": "s_confirm_new_password_placeholder",
+      "value": "Enter the new password again"
+    },
+    {
+      "name": "s_cover_color",
+      "value": "Cover colors"
+    },
+    {
+      "name": "s_cover_color_desc",
+      "value": "The extracted color is used for the player background and mini bar; light covers switch to a light background with dark text."
+    },
+    {
+      "name": "s_create",
+      "value": "Create"
+    },
+    {
+      "name": "s_create_account",
+      "value": "Create account"
+    },
+    {
+      "name": "s_dark",
+      "value": "Dark"
+    },
+    {
+      "name": "s_delete",
+      "value": "Delete"
+    },
+    {
+      "name": "s_delete_playlist",
+      "value": "Delete playlist"
+    },
+    {
+      "name": "s_deselect_all",
+      "value": "Deselect all"
+    },
+    {
+      "name": "s_dns_ali",
+      "value": "Alibaba DNS"
+    },
+    {
+      "name": "s_dns_desc",
+      "value": "When system DNS fails, the server IP is looked up through the DoH endpoint first, then these DNS servers are used. Separate multiple addresses with commas."
+    },
+    {
+      "name": "s_dns_tencent",
+      "value": "Tencent DNS"
+    },
+    {
+      "name": "s_doh_endpoint",
+      "value": "DoH endpoint"
+    },
+    {
+      "name": "s_domain_resolution",
+      "value": "DNS resolution"
+    },
+    {
+      "name": "s_done",
+      "value": "Done"
+    },
+    {
+      "name": "s_duration",
+      "value": "Duration"
+    },
+    {
+      "name": "s_english",
+      "value": "English"
+    },
+    {
+      "name": "s_enter_a_song_album_or_artist",
+      "value": "Enter a song, album, or artist"
     },
     {
       "name": "s_enter_current_password",
@@ -1103,6 +455,230 @@
     {
       "name": "s_enter_old_password",
       "value": "Enter your current password"
+    },
+    {
+      "name": "s_enter_password",
+      "value": "Enter password"
+    },
+    {
+      "name": "s_enter_server",
+      "value": "Please enter a server address"
+    },
+    {
+      "name": "s_enter_server_in_settings",
+      "value": "Set the server address in Settings → Network first"
+    },
+    {
+      "name": "s_failed_to_add_to_playlist",
+      "value": "Failed to add to playlist"
+    },
+    {
+      "name": "s_failed_to_connect_in_guest_mode",
+      "value": "Failed to connect in guest mode"
+    },
+    {
+      "name": "s_failed_to_create_playlist",
+      "value": "Failed to create playlist"
+    },
+    {
+      "name": "s_failed_to_delete_playlist",
+      "value": "Failed to delete playlist"
+    },
+    {
+      "name": "s_failed_to_load",
+      "value": "Failed to load"
+    },
+    {
+      "name": "s_failed_to_load_comments",
+      "value": "Failed to load comments"
+    },
+    {
+      "name": "s_failed_to_load_lyrics",
+      "value": "Failed to load lyrics"
+    },
+    {
+      "name": "s_failed_to_load_playlists",
+      "value": "Failed to load playlists"
+    },
+    {
+      "name": "s_failed_to_load_songs",
+      "value": "Failed to load songs"
+    },
+    {
+      "name": "s_failed_to_remove_from_playlist",
+      "value": "Failed to remove from playlist"
+    },
+    {
+      "name": "s_failed_to_save_playlist_order",
+      "value": "Failed to save playlist order"
+    },
+    {
+      "name": "s_failed_to_save_track_order",
+      "value": "Failed to save track order"
+    },
+    {
+      "name": "s_failed_to_send_comment",
+      "value": "Failed to send comment"
+    },
+    {
+      "name": "s_fallback_dns",
+      "value": "Fallback DNS servers"
+    },
+    {
+      "name": "s_follow_system",
+      "value": "Follow system"
+    },
+    {
+      "name": "s_follow_system_dark",
+      "value": "Follow the system dark mode"
+    },
+    {
+      "name": "s_for_you",
+      "value": "For you"
+    },
+    {
+      "name": "s_guobeng_backend",
+      "value": "GuoBeng backend"
+    },
+    {
+      "name": "s_home",
+      "value": "Home"
+    },
+    {
+      "name": "s_ip_both",
+      "value": "Both"
+    },
+    {
+      "name": "s_ip_protocol",
+      "value": "IP protocol"
+    },
+    {
+      "name": "s_ip_protocol_desc",
+      "value": "Preferred address family when resolving the server domain; \"Both\" prefers IPv6 when the device has one available."
+    },
+    {
+      "name": "s_ipv4",
+      "value": "IPv4"
+    },
+    {
+      "name": "s_ipv6",
+      "value": "IPv6"
+    },
+    {
+      "name": "s_jianyin",
+      "value": "JianYin"
+    },
+    {
+      "name": "s_jianyin_client",
+      "value": "JianYin client"
+    },
+    {
+      "name": "s_just_now",
+      "value": "Just now"
+    },
+    {
+      "name": "s_language",
+      "value": "Language"
+    },
+    {
+      "name": "s_library",
+      "value": "Library"
+    },
+    {
+      "name": "s_license_body",
+      "value": "The JianYin client is released under the MIT license. You may use, modify and redistribute it, but must keep the copyright and license notices."
+    },
+    {
+      "name": "s_license_link_hint",
+      "value": "Open source licenses are listed under Settings → Licenses."
+    },
+    {
+      "name": "s_licenses",
+      "value": "Licenses"
+    },
+    {
+      "name": "s_licenses_desc",
+      "value": "Open source projects and license information"
+    },
+    {
+      "name": "s_light",
+      "value": "Light"
+    },
+    {
+      "name": "s_listen",
+      "value": "Listen"
+    },
+    {
+      "name": "s_listener",
+      "value": "Listener"
+    },
+    {
+      "name": "s_loading",
+      "value": "Loading…"
+    },
+    {
+      "name": "s_login_record_deleted",
+      "value": "Login record deleted"
+    },
+    {
+      "name": "s_long_press_a_song_in_the_library_to_add_it",
+      "value": "Long-press a song in the library to add it"
+    },
+    {
+      "name": "s_long_press_a_song_to_reorder",
+      "value": "Long-press a song to reorder"
+    },
+    {
+      "name": "s_long_press_to_reorder",
+      "value": "Long-press to reorder"
+    },
+    {
+      "name": "s_lyrics",
+      "value": "Lyrics"
+    },
+    {
+      "name": "s_media_expired",
+      "value": "Media ID expired. Refresh the list."
+    },
+    {
+      "name": "s_mini_album",
+      "value": "Mini album"
+    },
+    {
+      "name": "s_more",
+      "value": "More"
+    },
+    {
+      "name": "s_my_stats",
+      "value": "My stats"
+    },
+    {
+      "name": "s_name_your_playlist",
+      "value": "Name your playlist"
+    },
+    {
+      "name": "s_network_error",
+      "value": "Network error"
+    },
+    {
+      "name": "s_network_hint_guobeng",
+      "value": "On a phone, use your computer's LAN IP and port, e.g. http://your-server:8000"
+    },
+    {
+      "name": "s_network_hint_subsonic",
+      "value": "Use the Navidrome/Subsonic root URL, usually port 4533, without /rest"
+    },
+    {
+      "name": "s_network_locked",
+      "value": "You cannot switch the service type while signed in; sign in again after changing the server address."
+    },
+    {
+      "name": "s_network_saved",
+      "value": "Network settings saved"
+    },
+    {
+      "name": "s_network_settings",
+      "value": "Network"
     },
     {
       "name": "s_new_password",
@@ -1117,12 +693,148 @@
       "value": "The new password must be at least 8 characters"
     },
     {
-      "name": "s_confirm_new_password",
-      "value": "Confirm new password"
+      "name": "s_new_playlist",
+      "value": "New playlist"
     },
     {
-      "name": "s_confirm_new_password_placeholder",
-      "value": "Enter the new password again"
+      "name": "s_next",
+      "value": "Next"
+    },
+    {
+      "name": "s_nickname",
+      "value": "Nickname"
+    },
+    {
+      "name": "s_nickname_placeholder",
+      "value": "Shown on comments and your account card"
+    },
+    {
+      "name": "s_nickname_required",
+      "value": "Nickname cannot be empty"
+    },
+    {
+      "name": "s_nickname_updated",
+      "value": "Nickname updated"
+    },
+    {
+      "name": "s_no_access_token",
+      "value": "Server did not return an access token"
+    },
+    {
+      "name": "s_no_account_create_one",
+      "value": "No account? Create one"
+    },
+    {
+      "name": "s_no_albums_in_the_library",
+      "value": "No albums in the library"
+    },
+    {
+      "name": "s_no_comments",
+      "value": "This service does not support comments"
+    },
+    {
+      "name": "s_no_comments_yet",
+      "value": "No comments yet"
+    },
+    {
+      "name": "s_no_genre",
+      "value": "No genre"
+    },
+    {
+      "name": "s_no_lyrics",
+      "value": "No lyrics"
+    },
+    {
+      "name": "s_no_other_playlists_create_one_on_the_playlists_p",
+      "value": "No other playlists. Create one on the Playlists page first."
+    },
+    {
+      "name": "s_no_playlist_sort",
+      "value": "This service does not support playlist sorting"
+    },
+    {
+      "name": "s_no_playlists_yet",
+      "value": "No playlists yet"
+    },
+    {
+      "name": "s_no_public_albums_yet",
+      "value": "No public albums yet"
+    },
+    {
+      "name": "s_no_register",
+      "value": "This service does not support registration"
+    },
+    {
+      "name": "s_no_register_token",
+      "value": "Server did not return a registration token"
+    },
+    {
+      "name": "s_no_songs",
+      "value": "No songs"
+    },
+    {
+      "name": "s_no_songs_found",
+      "value": "No songs found"
+    },
+    {
+      "name": "s_no_songs_in_the_library",
+      "value": "No songs in the library"
+    },
+    {
+      "name": "s_no_track_sort",
+      "value": "This service does not support track reordering"
+    },
+    {
+      "name": "s_no_tracks_yet",
+      "value": "No tracks yet"
+    },
+    {
+      "name": "s_non_json",
+      "value": "Server returned a non-JSON response"
+    },
+    {
+      "name": "s_non_subsonic",
+      "value": "Server returned a non-Subsonic response"
+    },
+    {
+      "name": "s_not_subsonic",
+      "value": "This is not a Navidrome/Subsonic service"
+    },
+    {
+      "name": "s_old_password",
+      "value": "Current password"
+    },
+    {
+      "name": "s_open_github",
+      "value": "Open GitHub"
+    },
+    {
+      "name": "s_open_source_backends",
+      "value": "Open-source backends"
+    },
+    {
+      "name": "s_open_source_projects",
+      "value": "Open-source projects"
+    },
+    {
+      "name": "s_optional",
+      "value": "Optional"
+    },
+    {
+      "name": "s_our_philosophy_is_to_make_the_experience_feel_cl",
+      "value": "Our philosophy is to make the experience feel closer to a mainstream music streaming platform, not just a local music player. Covers, recommendations, albums, and artists are right there when you open the app; playback, queue, lyrics, search, and playlists sit where you expect them. The interface stays restrained, the motion is smooth, and the hierarchy is clear. Your music stays on your own server: no cloud account, no single-backend lock-in. GuoBeng and Navidrome/Subsonic are both supported, and guest mode lets you browse servers that do not allow sign-in."
+    },
+    {
+      "name": "s_password",
+      "value": "Password"
+    },
+    {
+      "name": "s_password_changed",
+      "value": "Password changed, please sign in again"
+    },
+    {
+      "name": "s_password_changed_relogin",
+      "value": "All devices must sign in again after the change."
     },
     {
       "name": "s_password_mismatch",
@@ -1133,36 +845,804 @@
       "value": "The new password must differ from the old one"
     },
     {
-      "name": "s_password_changed_relogin",
-      "value": "All devices must sign in again after the change."
+      "name": "s_pause",
+      "value": "Pause"
     },
     {
-      "name": "s_password_changed",
-      "value": "Password changed, please sign in again"
+      "name": "s_play",
+      "value": "Play"
     },
     {
-      "name": "s_my_stats",
-      "value": "My stats"
+      "name": "s_play_all",
+      "value": "Play all"
     },
     {
-      "name": "s_uploaded_songs",
-      "value": "Uploaded songs"
+      "name": "s_play_in_order",
+      "value": "Play in order"
+    },
+    {
+      "name": "s_playback_settings",
+      "value": "Playback"
+    },
+    {
+      "name": "s_playback_settings_desc",
+      "value": "Cover colors for the player and mini bar"
+    },
+    {
+      "name": "s_playback_speed",
+      "value": "Playback speed"
+    },
+    {
+      "name": "s_player_error",
+      "value": "Player entered an error state"
+    },
+    {
+      "name": "s_playlist",
+      "value": "Playlist"
+    },
+    {
+      "name": "s_playlist_actions",
+      "value": "Playlist actions"
+    },
+    {
+      "name": "s_playlist_missing",
+      "value": "Playlist not found"
+    },
+    {
+      "name": "s_playlist_name",
+      "value": "Playlist name"
+    },
+    {
+      "name": "s_playlist_name_cannot_be_empty",
+      "value": "Playlist name cannot be empty"
     },
     {
       "name": "s_playlist_tracks",
       "value": "Songs in playlists"
     },
     {
+      "name": "s_please_sign_in",
+      "value": "Please sign in first"
+    },
+    {
+      "name": "s_popular_albums",
+      "value": "Popular albums"
+    },
+    {
+      "name": "s_previous",
+      "value": "Previous"
+    },
+    {
+      "name": "s_profile",
+      "value": "Profile"
+    },
+    {
+      "name": "s_queue",
+      "value": "Queue"
+    },
+    {
+      "name": "s_queue_2",
+      "value": "Queue"
+    },
+    {
+      "name": "s_quick_fill",
+      "value": "Quick fill"
+    },
+    {
+      "name": "s_recently_added",
+      "value": "Recently added"
+    },
+    {
+      "name": "s_register_and_sign_in",
+      "value": "Register and sign in"
+    },
+    {
+      "name": "s_register_to_sync_playlists_and_favorites",
+      "value": "Register to sync playlists and favorites."
+    },
+    {
+      "name": "s_registration_failed",
+      "value": "Registration failed"
+    },
+    {
+      "name": "s_remove_from_playlist",
+      "value": "Remove from playlist"
+    },
+    {
+      "name": "s_remove_from_this_playlist",
+      "value": "Remove from this playlist"
+    },
+    {
+      "name": "s_rename_failed",
+      "value": "Rename failed"
+    },
+    {
+      "name": "s_rename_playlist",
+      "value": "Rename playlist"
+    },
+    {
+      "name": "s_repeat_all",
+      "value": "Repeat all"
+    },
+    {
+      "name": "s_repeat_one",
+      "value": "Repeat one"
+    },
+    {
+      "name": "s_request_failed",
+      "value": "Request failed"
+    },
+    {
+      "name": "s_retry",
+      "value": "Retry"
+    },
+    {
+      "name": "s_save",
+      "value": "Save"
+    },
+    {
+      "name": "s_save_nickname",
+      "value": "Save nickname"
+    },
+    {
+      "name": "s_say_something",
+      "value": "Say something…"
+    },
+    {
+      "name": "s_search",
+      "value": "Search"
+    },
+    {
+      "name": "s_search_failed",
+      "value": "Search failed"
+    },
+    {
+      "name": "s_search_songs_albums",
+      "value": "Search songs, albums"
+    },
+    {
+      "name": "s_search_your_library",
+      "value": "Search your library"
+    },
+    {
+      "name": "s_select_all",
+      "value": "Select all"
+    },
+    {
+      "name": "s_select_songs",
+      "value": "Select songs"
+    },
+    {
+      "name": "s_server_account_and_tokens_are_stored_on_this_dev",
+      "value": "Server, account, and tokens are stored on this device and can be changed anytime."
+    },
+    {
+      "name": "s_server_address",
+      "value": "Server address"
+    },
+    {
+      "name": "s_service_type",
+      "value": "Service type"
+    },
+    {
+      "name": "s_session_expired",
+      "value": "Session expired. Please sign in again."
+    },
+    {
+      "name": "s_settings",
+      "value": "Settings"
+    },
+    {
       "name": "s_settings_desc_profile",
       "value": "Network, playback, appearance, licenses and about"
+    },
+    {
+      "name": "s_settings_network_desc",
+      "value": "Service type, server address, IP protocol and fallback DNS"
+    },
+    {
+      "name": "s_share_your_thoughts",
+      "value": "Share your thoughts"
+    },
+    {
+      "name": "s_shuffle",
+      "value": "Shuffle"
+    },
+    {
+      "name": "s_sign_in",
+      "value": "Sign in"
+    },
+    {
+      "name": "s_sign_in_2",
+      "value": "Sign in"
+    },
+    {
+      "name": "s_sign_in_3",
+      "value": "Sign in"
+    },
+    {
+      "name": "s_sign_in_failed",
+      "value": "Sign in failed"
     },
     {
       "name": "s_sign_in_sync_desc",
       "value": "Sign in to sync your playlists and favorites."
     },
     {
-      "name": "s_enter_server_in_settings",
-      "value": "Set the server address in Settings → Network first"
+      "name": "s_sign_in_to_comment",
+      "value": "Sign in to comment"
+    },
+    {
+      "name": "s_sign_in_to_comment_2",
+      "value": "Sign in to comment"
+    },
+    {
+      "name": "s_sign_in_to_sync_favorites_and_playlist_order",
+      "value": "Sign in to sync favorites and playlist order."
+    },
+    {
+      "name": "s_sign_in_to_sync_playlists_and_favorites",
+      "value": "Sign in to sync playlists and favorites"
+    },
+    {
+      "name": "s_sign_in_to_view_your_playlists",
+      "value": "Sign in to view\nyour playlists"
+    },
+    {
+      "name": "s_sign_out",
+      "value": "Sign out"
+    },
+    {
+      "name": "s_sign_out_before_switching",
+      "value": "Sign out on the account page before switching the service type"
+    },
+    {
+      "name": "s_single",
+      "value": "Single"
+    },
+    {
+      "name": "s_songs",
+      "value": "Songs"
+    },
+    {
+      "name": "s_soundtrack",
+      "value": "Soundtrack"
+    },
+    {
+      "name": "s_subsonic_failed",
+      "value": "Subsonic request failed"
+    },
+    {
+      "name": "s_super_admin",
+      "value": "Super admin"
+    },
+    {
+      "name": "s_swipe_left_or_right_for_lyrics",
+      "value": "Swipe left or right for lyrics"
+    },
+    {
+      "name": "s_system_language",
+      "value": "Use the system language"
+    },
+    {
+      "name": "s_tap_in_the_top_right_to_create_your_first_playli",
+      "value": "Tap + in the top right to create your first playlist"
+    },
+    {
+      "name": "s_tap_songs_to_select",
+      "value": "Tap songs to select"
+    },
+    {
+      "name": "s_the_playlist_will_be_deleted_the_songs_stay_in_y",
+      "value": "The playlist will be deleted; the songs stay in your library."
+    },
+    {
+      "name": "s_theme_settings",
+      "value": "Appearance"
+    },
+    {
+      "name": "s_theme_settings_desc",
+      "value": "Light/dark appearance and interface language"
+    },
+    {
+      "name": "s_they_will_appear_after_the_admin_adds_them",
+      "value": "No songs found"
+    },
+    {
+      "name": "s_they_will_appear_after_the_admin_adds_them_2",
+      "value": "No albums found"
+    },
+    {
+      "name": "s_this_album_has_no_songs",
+      "value": "This album has no songs"
+    },
+    {
+      "name": "s_this_playlist_has_no_songs",
+      "value": "This playlist has no songs"
+    },
+    {
+      "name": "s_this_project",
+      "value": "This project"
+    },
+    {
+      "name": "s_this_track_has_no_lrc_lyrics",
+      "value": "No lyrics found"
+    },
+    {
+      "name": "s_tracks",
+      "value": "Tracks"
+    },
+    {
+      "name": "s_try_another_keyword",
+      "value": "Try another keyword"
+    },
+    {
+      "name": "s_unknown_album",
+      "value": "Unknown album"
+    },
+    {
+      "name": "s_unknown_artist",
+      "value": "Unknown artist"
+    },
+    {
+      "name": "s_unknown_year",
+      "value": "Unknown year"
+    },
+    {
+      "name": "s_upload_audio_in_the_admin_panel_to_play",
+      "value": "No playable songs found"
+    },
+    {
+      "name": "s_uploaded_songs",
+      "value": "Uploaded songs"
+    },
+    {
+      "name": "s_uploading",
+      "value": "Uploading…"
+    },
+    {
+      "name": "s_user",
+      "value": "User"
+    },
+    {
+      "name": "s_username",
+      "value": "Username"
+    },
+    {
+      "name": "s_version_1_1_3",
+      "value": "Version 1.1.3"
+    },
+    {
+      "name": "s_version_server_and_client_information",
+      "value": "Version, server, and client information"
+    },
+    {
+      "name": "s_view_album",
+      "value": "View album"
+    },
+    {
+      "name": "s_view_more_comments",
+      "value": "View more comments"
+    },
+    {
+      "name": "s_vivid_color",
+      "value": "Vivid"
+    },
+    {
+      "name": "s_vivid_color_desc",
+      "value": "The cover's most vivid color, for a more distinctive background"
+    },
+    {
+      "name": "s_x_1",
+      "value": "ArkUI-X cross-platform framework"
+    },
+    {
+      "name": "s_x_10",
+      "value": "Next"
+    },
+    {
+      "name": "s_x_100",
+      "value": "Privacy policy content is not available yet"
+    },
+    {
+      "name": "s_x_101",
+      "value": "Audio files are copied into the app’s private directory and played directly, with no network or account required."
+    },
+    {
+      "name": "s_x_102",
+      "value": "Audio Cache"
+    },
+    {
+      "name": "s_x_11",
+      "value": "album details"
+    },
+    {
+      "name": "s_x_12",
+      "value": "The projects above are referenced only as platforms, protocols, or test tools. Their copyrights belong to their respective authors and each is governed by the license declared in its repository. Navidrome is not affiliated with this project; support for Subsonic/OpenSubsonic compatible servers indicates protocol compatibility only, and makes no claim to related trademarks or works."
+    },
+    {
+      "name": "s_x_13",
+      "value": "The variables below are declared by the current protocol and stored only in its own configuration."
+    },
+    {
+      "name": "s_x_14",
+      "value": "Failed to save avatar"
+    },
+    {
+      "name": "s_x_15",
+      "value": "Failed to save nickname"
+    },
+    {
+      "name": "s_x_16",
+      "value": "Failed to change password"
+    },
+    {
+      "name": "s_x_17",
+      "value": "Choose the service type to connect. If this protocol declares connection variables, you will fill them in on the next step."
+    },
+    {
+      "name": "s_x_18",
+      "value": "After switching, the previous protocol’s configuration and login state remain stored in its own namespace and are restored when you switch back."
+    },
+    {
+      "name": "s_x_19",
+      "value": "creating playlists"
+    },
+    {
+      "name": "s_x_2",
+      "value": "Copyright © 2026 JianYin contributors\n\nThis software and its source code are released under the MIT License. Any distribution, modification, or redistribution must retain the above copyright notice and this permission notice; the software is provided \"as is\", without warranty of any kind, express or implied."
+    },
+    {
+      "name": "s_x_20",
+      "value": "Delete Local Song"
+    },
+    {
+      "name": "s_x_21",
+      "value": "Go to Overview to import audio files from this device"
+    },
+    {
+      "name": "s_x_22",
+      "value": "Only one protocol can be active at a time. Switching reloads the app and clears pages, playback state, and caches. Protocol-specific options are maintained in that protocol’s settings entry on the settings home page."
+    },
+    {
+      "name": "s_x_23",
+      "value": "Agree and Continue"
+    },
+    {
+      "name": "s_x_24",
+      "value": "Also deletes the audio copy stored in the app"
+    },
+    {
+      "name": "s_x_25",
+      "value": "Image must not exceed 10 MB"
+    },
+    {
+      "name": "s_x_26",
+      "value": "Select"
+    },
+    {
+      "name": "s_x_27",
+      "value": "avatar upload"
+    },
+    {
+      "name": "s_x_28",
+      "value": "Import failed"
+    },
+    {
+      "name": "s_x_29",
+      "value": "Import Local Music"
+    },
+    {
+      "name": "s_x_3",
+      "value": "GuoBeng Settings"
+    },
+    {
+      "name": "s_x_30",
+      "value": "Import audio files from this device; no server or account required"
+    },
+    {
+      "name": "s_x_31",
+      "value": "Cover Cache"
+    },
+    {
+      "name": "s_x_32",
+      "value": "Loaded cover images"
+    },
+    {
+      "name": "s_x_33",
+      "value": "Played songs"
+    },
+    {
+      "name": "s_x_34",
+      "value": "Cached playback audio and loaded cover images"
+    },
+    {
+      "name": "s_x_35",
+      "value": "Local music library cleared"
+    },
+    {
+      "name": "s_x_36",
+      "value": "Apply and Reload"
+    },
+    {
+      "name": "s_x_37",
+      "value": "Open-source projects and references"
+    },
+    {
+      "name": "s_x_38",
+      "value": "In use"
+    },
+    {
+      "name": "s_x_39",
+      "value": "Current protocol does not exist"
+    },
+    {
+      "name": "s_x_4",
+      "value": "Hamock testing helper library"
+    },
+    {
+      "name": "s_x_40",
+      "value": "This service does not support uploading avatars"
+    },
+    {
+      "name": "s_x_41",
+      "value": "This service does not support changing avatars"
+    },
+    {
+      "name": "s_x_42",
+      "value": "This service does not support changing passwords"
+    },
+    {
+      "name": "s_x_43",
+      "value": "This service does not support changing nicknames"
+    },
+    {
+      "name": "s_x_44",
+      "value": "This service does not support playlists"
+    },
+    {
+      "name": "s_x_45",
+      "value": "This service does not support registration"
+    },
+    {
+      "name": "s_x_46",
+      "value": "Settings for the current protocol"
+    },
+    {
+      "name": "s_x_47",
+      "value": "Account profiles for this protocol are managed by the server and are read-only in the app."
+    },
+    {
+      "name": "s_x_48",
+      "value": "I have read and agree to the Privacy Policy"
+    },
+    {
+      "name": "s_x_49",
+      "value": "Player initialization failed: "
+    },
+    {
+      "name": "s_x_5",
+      "value": "Hypium testing framework"
+    },
+    {
+      "name": "s_x_50",
+      "value": "Playback failed: "
+    },
+    {
+      "name": "s_x_51",
+      "value": "Played songs and loaded covers are cached locally and reused next time without repeated network requests. Clearing the cache does not remove accounts or settings."
+    },
+    {
+      "name": "s_x_52",
+      "value": "Unable to open the file picker"
+    },
+    {
+      "name": "s_x_53",
+      "value": "Unable to read image"
+    },
+    {
+      "name": "s_x_54",
+      "value": "Recently Imported"
+    },
+    {
+      "name": "s_x_55",
+      "value": "Service Protocol"
+    },
+    {
+      "name": "s_x_56",
+      "value": "Guest access is disabled on this server. Please sign in."
+    },
+    {
+      "name": "s_x_57",
+      "value": "Server did not return an avatar URL"
+    },
+    {
+      "name": "s_x_58",
+      "value": "Server did not return a media link"
+    },
+    {
+      "name": "s_x_59",
+      "value": "Server did not return user information"
+    },
+    {
+      "name": "s_x_6",
+      "value": "IP protocol and fallback DNS"
+    },
+    {
+      "name": "s_x_60",
+      "value": "Unknown artist"
+    },
+    {
+      "name": "s_x_61",
+      "value": "Unknown song"
+    },
+    {
+      "name": "s_x_62",
+      "value": "Unknown service protocol"
+    },
+    {
+      "name": "s_x_63",
+      "value": "No audio files selected"
+    },
+    {
+      "name": "s_x_64",
+      "value": "Local Library"
+    },
+    {
+      "name": "s_x_65",
+      "value": "Local Music"
+    },
+    {
+      "name": "s_x_66",
+      "value": "Local music library is not initialized yet"
+    },
+    {
+      "name": "s_x_67",
+      "value": "Local Music Settings"
+    },
+    {
+      "name": "s_x_68",
+      "value": "Overview"
+    },
+    {
+      "name": "s_x_69",
+      "value": "writing playlists"
+    },
+    {
+      "name": "s_x_7",
+      "value": "Navidrome / Subsonic compatible service"
+    },
+    {
+      "name": "s_x_70",
+      "value": "playlist reordering"
+    },
+    {
+      "name": "s_x_71",
+      "value": "Register"
+    },
+    {
+      "name": "s_x_72",
+      "value": "Clear Cache"
+    },
+    {
+      "name": "s_x_73",
+      "value": "Failed to clear cache"
+    },
+    {
+      "name": "s_x_74",
+      "value": "Clear"
+    },
+    {
+      "name": "s_x_75",
+      "value": "Remove All Local Music"
+    },
+    {
+      "name": "s_x_76",
+      "value": "Guest access failed"
+    },
+    {
+      "name": "s_x_77",
+      "value": "Copyright Notice"
+    },
+    {
+      "name": "s_x_78",
+      "value": "Third-party components"
+    },
+    {
+      "name": "s_x_79",
+      "value": "JianYin’s own server, supporting comments, playlists, and account profiles"
+    },
+    {
+      "name": "s_x_8",
+      "value": "Navidrome Settings"
+    },
+    {
+      "name": "s_x_80",
+      "value": "Cache cleared"
+    },
+    {
+      "name": "s_x_81",
+      "value": "Cache Management"
+    },
+    {
+      "name": "s_x_82",
+      "value": "artist details"
+    },
+    {
+      "name": "s_x_83",
+      "value": "Failed to get media link"
+    },
+    {
+      "name": "s_x_84",
+      "value": "DNS resolution"
+    },
+    {
+      "name": "s_x_85",
+      "value": "Device Storage"
+    },
+    {
+      "name": "s_x_86",
+      "value": "This protocol does not support playlists"
+    },
+    {
+      "name": "s_x_87",
+      "value": "Please sign in to the Navidrome/Subsonic service first"
+    },
+    {
+      "name": "s_x_88",
+      "value": "Please choose a service protocol first"
+    },
+    {
+      "name": "s_x_89",
+      "value": "Please choose a service protocol"
+    },
+    {
+      "name": "s_x_9",
+      "value": "Remove all local music"
+    },
+    {
+      "name": "s_x_90",
+      "value": "Please read and agree to the policy below to continue."
+    },
+    {
+      "name": "s_x_91",
+      "value": "Profile editing"
+    },
+    {
+      "name": "s_x_92",
+      "value": "Enter new password"
+    },
+    {
+      "name": "s_x_93",
+      "value": "No local songs yet"
+    },
+    {
+      "name": "s_x_94",
+      "value": "Connection Variables"
+    },
+    {
+      "name": "s_x_95",
+      "value": "Connection Setup"
+    },
+    {
+      "name": "s_x_96",
+      "value": "Choose Service Protocol"
+    },
+    {
+      "name": "s_x_97",
+      "value": "Settings saved, reloading"
+    },
+    {
+      "name": "s_x_98",
+      "value": "No changes to save"
+    },
+    {
+      "name": "s_x_99",
+      "value": "Privacy Policy"
+    },
+    {
+      "name": "s_your_account",
+      "value": "Your account"
     }
   ]
 }

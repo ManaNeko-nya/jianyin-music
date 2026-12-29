@@ -1,8 +1,19 @@
-import { resourceManager } from '@kit.LocalizationKit';
+import { i18n, resourceManager } from '@kit.LocalizationKit';
+import { util } from '@kit.ArkTS';
+import { JObj, jStr, parseJson } from './Json';
+
+@ObservedV2
+class L10nState {
+  /** 当前生效语言代码：zh / en；变化时读取过它的界面会自动重建文案。 */
+  @Trace code: string = 'zh';
+}
+
+const L10nStateStore: L10nState = new L10nState();
 
 /** 中文源文案 → 资源名。资源文件按系统/应用偏好语言解析，页面只调用 tr/fmt。 */
 export class L10n {
-  private static rm: resourceManager.ResourceManager | null = null;
+  private static zh: JObj | null = null;
+  private static en: JObj | null = null;
   private static readonly keys: Map<string, string> = new Map<string, string>([
     ['未知艺人', 's_unknown_artist'],
     ['加载失败', 's_failed_to_load'],
@@ -60,28 +71,30 @@ export class L10n {
     ['搜索歌曲、专辑', 's_search_songs_albums'],
     ['暂无歌曲', 's_no_songs'],
     ['专辑还没有歌曲', 's_this_album_has_no_songs'],
-    ['在管理端上传音频后即可播放', 's_upload_audio_in_the_admin_panel_to_play'],
+    ['未找到可播放歌曲', 's_upload_audio_in_the_admin_panel_to_play'],
     ['未知年份', 's_unknown_year'],
     ['未标记曲风', 's_no_genre'],
     ['艺人', 's_artist'],
     ['还没有公开专辑', 's_no_public_albums_yet'],
-    ['该艺人名下的专辑会出现在这里', 's_albums_by_this_artist_will_appear_here'],
+    
     ['暂无参与歌曲', 's_no_tracks_yet'],
-    ['该艺人参与的合作曲也会出现在这里', 's_collaborations_by_this_artist_will_appear_here'],
+    
     ['为你推荐', 's_for_you'],
     ['全部专辑', 's_all_albums'],
     ['最近上架', 's_recently_added'],
     ['热门专辑', 's_popular_albums'],
     ['选择歌曲', 's_select_songs'],
     ['曲库还没有歌曲', 's_no_songs_in_the_library'],
-    ['等待管理员上架后会自动出现在这里', 's_they_will_appear_after_the_admin_adds_them'],
+    ['未找到专辑', 's_albums_by_this_artist_will_appear_here'],
+    ['未找到歌曲', 's_collaborations_by_this_artist_will_appear_here'],
+    ['未找到歌曲', 's_they_will_appear_after_the_admin_adds_them'],
     ['曲库还没有专辑', 's_no_albums_in_the_library'],
-    ['管理员上架专辑后会出现在这里', 's_they_will_appear_after_the_admin_adds_them_2'],
+    ['未找到专辑', 's_they_will_appear_after_the_admin_adds_them_2'],
     ['播放速度', 's_playback_speed'],
     ['收起', 's_collapse'],
     ['左右滑动查看歌词', 's_swipe_left_or_right_for_lyrics'],
     ['暂无歌词', 's_no_lyrics'],
-    ['这首歌还没有上传 LRC 歌词', 's_this_track_has_no_lrc_lyrics'],
+    ['未找到歌词', 's_this_track_has_no_lrc_lyrics'],
     ['上一首', 's_previous'],
     ['歌词', 's_lyrics'],
     ['列表', 's_queue_2'],
@@ -264,45 +277,190 @@ export class L10n {
     ['歌单内歌曲', 's_playlist_tracks'],
     ['网络、播放、主题、开源协议与关于', 's_settings_desc_profile'],
     ['登录后即可同步你的歌单与收藏。', 's_sign_in_sync_desc'],
-    ['请先在「设置 → 网络设置」中填写服务器地址', 's_enter_server_in_settings'],
+    ['请先在「设置 → 服务协议」中填写服务器地址', 's_enter_server_in_settings'],
+    ['ArkUI-X 跨平台框架', 's_x_1'],
+    ['Copyright © 2026 简音 / JianYin contributors\n\n本软件及其源代码依据 MIT 许可证发布。任何分发、修改或再发布均须保留上述版权声明及本许可声明；软件按“原样”提供，不附带任何明示或暗示的担保。', 's_x_2'],
+    ['GuoBeng 设置', 's_x_3'],
+    ['Hamock 测试辅助库', 's_x_4'],
+    ['Hypium 测试框架', 's_x_5'],
+    ['IP 协议与兜底 DNS', 's_x_6'],
+    ['Navidrome / Subsonic 兼容服务', 's_x_7'],
+    ['Navidrome 设置', 's_x_8'],
+    ['一键清除全部本地音乐', 's_x_9'],
+    ['下一步', 's_x_10'],
+    ['专辑详情', 's_x_11'],
+    ['以上项目仅作为平台、协议或测试工具被引用，其著作权归各自作者所有，并分别适用其仓库中声明的开源许可证。Navidrome 与本项目无隶属关系；接入 Subsonic/OpenSubsonic 兼容服务端仅表示协议兼容，不代表对相关商标或作品的认领。', 's_x_12'],
+    ['以下变量由当前协议声明并只保存在它自己的配置中。', 's_x_13'],
+    ['保存头像失败', 's_x_14'],
+    ['保存昵称失败', 's_x_15'],
+    ['修改密码失败', 's_x_16'],
+    ['先选择要连接的服务类型；如果该协议声明了连接变量，下一步再填写。', 's_x_17'],
+    ['切换协议后，原来的协议配置与登录状态仍保存在它自己的命名空间中，切回时会恢复。', 's_x_18'],
+    ['创建歌单', 's_x_19'],
+    ['删除本地歌曲', 's_x_20'],
+    ['去「概览」导入设备上的音频文件', 's_x_21'],
+    ['同一时间只能启用一个协议。切换并重新载入后会销毁当前页面、播放状态与缓存；协议自己的变量与选项在设置首页的专属入口中维护。', 's_x_22'],
+    ['同意并进入', 's_x_23'],
+    ['同时删除应用内的音频副本', 's_x_24'],
+    ['图片不能超过 10 MB', 's_x_25'],
+    ['多选', 's_x_26'],
+    ['头像上传', 's_x_27'],
+    ['导入失败', 's_x_28'],
+    ['导入本地音乐', 's_x_29'],
+    ['导入设备上的音频文件，无需服务器与账号', 's_x_30'],
+    ['封面缓存', 's_x_31'],
+    ['已加载过的封面', 's_x_32'],
+    ['已听过的歌曲', 's_x_33'],
+    ['已听过的歌曲与已加载过的封面缓存', 's_x_34'],
+    ['已清空本地音乐库', 's_x_35'],
+    ['应用并重新载入', 's_x_36'],
+    ['开源项目与引用', 's_x_37'],
+    ['当前使用', 's_x_38'],
+    ['当前协议不存在', 's_x_39'],
+    ['当前服务不支持上传头像', 's_x_40'],
+    ['当前服务不支持修改头像', 's_x_41'],
+    ['当前服务不支持修改密码', 's_x_42'],
+    ['当前服务不支持修改昵称', 's_x_43'],
+    ['当前服务不支持歌单', 's_x_44'],
+    ['当前服务不支持注册', 's_x_45'],
+    ['当前服务协议的专属设置', 's_x_46'],
+    ['当前服务协议的账号资料由服务器维护，客户端只支持查看。', 's_x_47'],
+    ['我已阅读并同意《隐私协议》', 's_x_48'],
+    ['播放器初始化失败：', 's_x_49'],
+    ['播放失败：', 's_x_50'],
+    ['播放过的歌曲与加载成功的封面会自动缓存在本机，下次播放或打开播放器时直接使用缓存，不再重复请求网络。清理后不会删除账号与设置。', 's_x_51'],
+    ['无法打开文件选择器', 's_x_52'],
+    ['无法读取图片', 's_x_53'],
+    ['最近导入', 's_x_54'],
+    ['服务协议', 's_x_55'],
+    ['服务器已关闭游客访问，请登录', 's_x_56'],
+    ['服务器未返回头像地址', 's_x_57'],
+    ['服务器未返回媒体链接', 's_x_58'],
+    ['服务器未返回用户信息', 's_x_59'],
+    ['未知歌手', 's_x_60'],
+    ['未知歌曲', 's_x_61'],
+    ['未知的服务协议', 's_x_62'],
+    ['未选择音频文件', 's_x_63'],
+    ['本地曲库', 's_x_64'],
+    ['本地音乐', 's_x_65'],
+    ['本地音乐库尚未初始化', 's_x_66'],
+    ['本地音乐设置', 's_x_67'],
+    ['概览', 's_x_68'],
+    ['歌单写入', 's_x_69'],
+    ['歌单排序', 's_x_70'],
+    ['注册', 's_x_71'],
+    ['清理缓存', 's_x_72'],
+    ['清理缓存失败', 's_x_73'],
+    ['清空', 's_x_74'],
+    ['清除全部本地音乐', 's_x_75'],
+    ['游客访问失败', 's_x_76'],
+    ['版权声明', 's_x_77'],
+    ['第三方组件说明', 's_x_78'],
+    ['简音自有服务端，支持评论、歌单与账户资料', 's_x_79'],
+    ['缓存已清理', 's_x_80'],
+    ['缓存管理', 's_x_81'],
+    ['艺人详情', 's_x_82'],
+    ['获取媒体链接失败', 's_x_83'],
+    ['解析', 's_x_84'],
+    ['设备存储', 's_x_85'],
+    ['该协议未声明歌单能力', 's_x_86'],
+    ['请先登录 Navidrome/Subsonic 服务', 's_x_87'],
+    ['请先选择服务协议', 's_x_88'],
+    ['请选择服务协议', 's_x_89'],
+    ['请阅读并同意以下协议后进入应用。', 's_x_90'],
+    ['账号资料修改', 's_x_91'],
+    ['输入新密码', 's_x_92'],
+    ['还没有本地歌曲', 's_x_93'],
+    ['连接变量', 's_x_94'],
+    ['连接设置', 's_x_95'],
+    ['选择服务协议', 's_x_96'],
+    ['配置已保存，正在重新载入', 's_x_97'],
+    ['配置未变化', 's_x_98'],
+    ['隐私协议', 's_x_99'],
+    ['隐私协议内容待补充', 's_x_100'],
+    ['音频会复制到应用自己的目录并直接播放，不依赖网络与账号。', 's_x_101'],
+    ['音频缓存', 's_x_102'],
   ]);
 
   static init(rm: resourceManager.ResourceManager): void {
-    L10n.rm = rm;
+    L10n.zh = L10n.loadDict(rm, 'i18n_zh.json');
+    L10n.en = L10n.loadDict(rm, 'i18n_en.json');
+  }
+
+  private static loadDict(rm: resourceManager.ResourceManager, name: string): JObj | null {
+    try {
+      const bytes = rm.getRawFileContentSync(name);
+      const text = util.TextDecoder.create('utf-8').decodeToString(bytes);
+      return parseJson(text);
+    } catch (err) {
+      return null;
+    }
+  }
+
+  /** 应用语言设置：不重启，直接切换字典并通知界面重新取文案。 */
+  static applyMode(mode: string): void {
+    let code = 'zh';
+    if (mode === 'English') {
+      code = 'en';
+    } else if (mode === 'Chinese') {
+      code = 'zh';
+    } else {
+      try {
+        const system = i18n.System.getSystemLanguage();
+        code = system.toLowerCase().startsWith('zh') ? 'zh' : 'en';
+      } catch (err) {
+        code = 'zh';
+      }
+    }
+    if (L10nStateStore.code !== code) {
+      L10nStateStore.code = code;
+    }
+  }
+
+  private static dict(): JObj | null {
+    // 读取 @Trace 字段，使依赖文案的界面在语言切换时自动刷新。
+    const code = L10nStateStore.code;
+    return code === 'en' ? L10n.en : L10n.zh;
   }
 
   static tr(text: string): string {
-    if (text.length === 0 || L10n.rm === null) {
+    if (text.length === 0) {
       return text;
     }
     const key = L10n.keys.get(text);
     if (key === undefined) {
       return text;
     }
-    try {
-      return L10n.rm.getStringByNameSync(key);
-    } catch (err) {
+    const dict = L10n.dict();
+    if (dict === null) {
       return text;
     }
+    const value = jStr(dict, key, '');
+    return value.length > 0 ? value : text;
   }
 
   static fmt(key: string, args: Array<string | number>): string {
-    if (L10n.rm === null) {
+    const dict = L10n.dict();
+    if (dict === null) {
       return key;
     }
-    try {
-      if (args.length === 0) {
-        return L10n.rm.getStringByNameSync(key);
+    let template = jStr(dict, key, key);
+    for (let i = 0; i < args.length; i++) {
+      const d = template.indexOf('%d');
+      const s = template.indexOf('%s');
+      let at = -1;
+      if (d >= 0 && s >= 0) {
+        at = d < s ? d : s;
+      } else if (d >= 0) {
+        at = d;
+      } else if (s >= 0) {
+        at = s;
       }
-      if (args.length === 1) {
-        return L10n.rm.getStringByNameSync(key, args[0]);
+      if (at < 0) {
+        break;
       }
-      if (args.length === 2) {
-        return L10n.rm.getStringByNameSync(key, args[0], args[1]);
-      }
-      return L10n.rm.getStringByNameSync(key, args[0], args[1], args[2]);
-    } catch (err) {
-      return key;
+      template = template.substring(0, at) + String(args[i]) + template.substring(at + 2);
     }
+    return template;
   }
 }

@@ -67,6 +67,25 @@ public class AppBridgePlugin extends BridgePlugin {
         }
     }
 
+    /** 打开系统文件选择器多选音频；文件复制到 ArkTS 指定的目录后回传路径 JSON。 */
+    public String pickAudio(String destDir) {
+        MainActivity activity = MainActivity.current;
+        if (activity == null) {
+            dispatchPickedAudio("[]");
+            return "no-activity";
+        }
+        activity.pickAudio(this::dispatchPickedAudio, destDir);
+        return "ok";
+    }
+
+    private void dispatchPickedAudio(String json) {
+        try {
+            callMethod("onPickedAudio", json);
+        } catch (Throwable t) {
+            Log.w(TAG, "pick audio result failed", t);
+        }
+    }
+
     /** 服务/通知/媒体按键 -> ArkTS。 */
     public static void dispatch(String action, long position) {
         AppBridgePlugin plugin = instance;

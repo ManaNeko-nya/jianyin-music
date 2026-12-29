@@ -11,6 +11,7 @@ let initStarted: boolean = false;
 let pendingBars: boolean | null = null;
 let actionHandler: ((action: string, position: number) => void) | null = null;
 let pickedImageHandler: ((data: string, name: string, mime: string) => void) | null = null;
+let pickedAudioHandler: ((json: string) => void) | null = null;
 let readyCallbacks: Array<() => void> = [];
 
 export function isBridgeReady(): boolean {
@@ -73,6 +74,16 @@ export async function initBridge(): Promise<void> {
         return 'ok';
       },
     });
+    instance.registerMethod({
+      name: 'onPickedAudio',
+      method: (json: string): string => {
+        const handler = pickedAudioHandler;
+        if (handler !== null) {
+          handler(json);
+        }
+        return 'ok';
+      },
+    });
     bridge = instance;
     if (pendingBars !== null) {
       call('setBars', pendingBars);
@@ -129,4 +140,21 @@ export function requestAndroidImagePick(): boolean {
     return false;
   }
   return call('pickImage');
+}
+
+/** 注册 Android 选音频回调；传 null 取消注册。 */
+export function setPickedAudioHandler(handler: ((json: string) => void) | null): void {
+  pickedAudioHandler = handler;
+}
+
+/** 让 Android 壳层打开系统文件选择器（audio/*），选中的文件复制到 destDir 后回传路径 JSON。 */
+export function requestAndroidAudioPick(destDir: string): boolean {
+  if (!IS_ANDROID) {
+    return false;
+  }
+  if (bridge === null) {
+    initBridge();
+    return false;
+  }
+  return call('pickAudio', destDir);
 }

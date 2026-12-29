@@ -1,5 +1,5 @@
 import { ArtistRef } from '../data/Models';
-import { Theme, Typo, withAlpha } from './Theme';
+import { Theme } from './Theme';
 import { InkGlyph } from './Icons';
 
 /**
@@ -14,6 +14,8 @@ export struct ArtistLinks {
   @Param iconColor: string = '';
   @Param chipColor: string = '';
   @Param textColor: string = '';
+  /** 当前协议是否声明艺人详情能力；false 时全部艺人标签置灰。 */
+  @Param linksEnabled: boolean = true;
   @Event onOpenArtist: (artistId: number) => void = (_artistId: number) => {
   };
 
@@ -56,9 +58,13 @@ export struct ArtistLinks {
               .padding({ left: 12, right: 12, top: 8, bottom: 8 })
               .backgroundColor(this.chipClr())
               .borderRadius(16)
-              .enabled(artist.id > 0)
-              .opacity(artist.id > 0 ? 1 : 0.4)
-              .onClick((): void => this.onOpenArtist(artist.id))
+              .enabled(this.linksEnabled && artist.id > 0)
+              .opacity(this.linksEnabled && artist.id > 0 ? 1 : 0.4)
+              .onClick((): void => {
+                if (this.linksEnabled && artist.id > 0) {
+                  this.onOpenArtist(artist.id);
+                }
+              })
           }, (artist: ArtistRef) => `${artist.id}-${artist.name}`)
         }
         .alignItems(VerticalAlign.Center)

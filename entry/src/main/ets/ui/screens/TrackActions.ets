@@ -1,12 +1,10 @@
 import { Track, Playlist } from '../../data/Models';
 import { MusicRepository } from '../../data/MusicRepository';
 import { L10n } from '../../data/L10n';
-import { Session } from '../../data/Session';
 import { Player } from '../../playback/PlayerEngine';
 import { Typo, Theme, withAlpha } from '../Theme';
 import {
-  InkText, Kicker, Artwork, Hairline, InkButton, TextAction, UnderlinedField,
-  TinySpinner, RoundIconButton, AppTopBar, formatDuration,
+  InkText, Artwork, Hairline, InkButton, TextAction, UnderlinedField, TinySpinner, formatDuration,
 } from '../Components';
 import { InkGlyph, IconName } from '../Icons';
 import { AppModalSheet } from '../AppModalSheet';
@@ -38,7 +36,7 @@ export function standardSelectionActions(onPick: () => void, onEnqueue: () => vo
   if (onRemove !== undefined) {
     list.push(new SelectionAction('移出歌单', 'delete', onRemove, true));
   }
-  if (Session.user !== null) {
+  if (MusicRepository.canWritePlaylists) {
     list.push(new SelectionAction('添加到歌单', 'playlistAdd', onPick));
   }
   list.push(new SelectionAction('加入播放列表', 'playlistPlay', onEnqueue));
@@ -126,7 +124,9 @@ export struct SelectionActionBar {
 export struct SheetActionRow {
   @Param icon: IconName = 'musicNote';
   @Param title: string = '';
+  @Param subtitle: string = '';
   @Param danger: boolean = false;
+  @Param isEnabled: boolean = true;
   @Event onTap: () => void = () => {
   };
 
@@ -138,16 +138,34 @@ export struct SheetActionRow {
         color: this.danger ? Theme.ink.danger : Theme.ink.inkMuted,
       })
       Row().width(13).height(1)
-      InkText({
-        text: this.title,
-        style: Typo.titleSmall,
-        color: this.danger ? Theme.ink.danger : Theme.ink.ink,
-      })
+      Column({ space: 0 }) {
+        InkText({
+          text: this.title,
+          style: Typo.titleSmall,
+          color: this.danger ? Theme.ink.danger : Theme.ink.ink,
+        })
+        if (this.subtitle.length > 0) {
+          Row().height(2)
+          InkText({
+            text: this.subtitle,
+            style: Typo.bodySmall,
+            color: Theme.ink.inkMuted,
+            lines: 1,
+          })
+        }
+      }
+      .alignItems(HorizontalAlign.Start)
+      .layoutWeight(1)
     }
     .width('100%')
     .alignItems(VerticalAlign.Center)
     .padding({ top: 13, bottom: 13 })
-    .onClick(() => this.onTap())
+    .opacity(this.isEnabled ? 1 : 0.45)
+    .onClick(() => {
+      if (this.isEnabled) {
+        this.onTap();
+      }
+    })
   }
 }
 
@@ -156,9 +174,12 @@ export struct SheetActionRow {
 export struct PlaylistPickerSheet {
   @Param title: string = '';
   @Param excludeId: number = -1;
+  @Param showCreate: boolean = false;
   @Event onDismiss: () => void = () => {
   };
   @Event onPick: (playlist: Playlist) => void = (_p: Playlist) => {
+  };
+  @Event onCreate: () => void = () => {
   };
 
   @Local loading: boolean = true;
@@ -181,6 +202,28 @@ export struct PlaylistPickerSheet {
       title: this.title,
     }) {
       Column({ space: 0 }) {
+        if (this.showCreate) {
+          Column({ space: 0 }) {
+            Row({ space: 12 }) {
+              Row() {
+                InkGlyph({ name: 'add', boxSize: 20, color: Theme.ink.accent })
+              }
+              .width(40)
+              .height(40)
+              .borderRadius(7)
+              .backgroundColor(Theme.ink.fill)
+              .justifyContent(FlexAlign.Center)
+
+              InkText({ text: '新建歌单', style: Typo.titleSmall, color: Theme.ink.ink })
+            }
+            .width('100%')
+            .alignItems(VerticalAlign.Center)
+            .padding({ top: 10, bottom: 10 })
+            .onClick(() => this.onCreate())
+            Hairline()
+          }
+          .width('100%')
+        }
         if (this.loading) {
           Row() {
             TinySpinner({ color: Theme.ink.accent, boxSize: 16 })
@@ -192,7 +235,7 @@ export struct PlaylistPickerSheet {
           InkText({ text: this.error, style: Typo.bodySmall, color: Theme.ink.danger })
         } else if (this.playlists.length === 0) {
           InkText({
-            text: '没有其他歌单，请先在歌单页创建。',
+            text: this.showCreate ? '还没有歌单，点击上方新建歌单。' : '没有其他歌单，请先在歌单页创建。',
             style: Typo.bodyMedium,
             color: Theme.ink.inkMuted,
           })
@@ -261,6 +304,8 @@ export struct TrackMoreSheet {
   };
   @Event onOpenArtist: (artistId: number) => void = (_artistId: number) => {
   };
+  @Event onOpenAlbum: (albumId: number) => void = (_albumId: number) => {
+  };
 
   build() {
     AppModalSheet({
@@ -272,11 +317,20 @@ export struct TrackMoreSheet {
           artists: this.track.artists,
           fallbackId: this.track.primaryArtistId,
           fallbackName: this.track.artistLabel,
+          linksEnabled: MusicRepository.capabilities.artists,
           onOpenArtist: (artistId: number): void => this.onOpenArtist(artistId),
         })
         this.infoRow('专辑', this.track.albumTitle.length > 0 ? this.track.albumTitle : '未知专辑')
         this.infoRow('时长', formatDuration(this.track.durationMs))
         Row().height(10)
+        Hairline()
+        SheetActionRow({
+          icon: 'album',
+          title: '查看专辑',
+          subtitle: this.track.albumTitle.length > 0 ? this.track.albumTitle : '未知专辑',
+          isEnabled: MusicRepository.capabilities.albums && this.track.albumId > 0,
+          onTap: () => this.onOpenAlbum(this.track.albumId),
+        })
         Hairline()
         if (this.hasRemove) {
           SheetActionRow({
@@ -287,7 +341,7 @@ export struct TrackMoreSheet {
           })
           Hairline()
         }
-        if (Session.user !== null) {
+        if (MusicRepository.canWritePlaylists) {
           SheetActionRow({
             icon: 'playlistAdd',
             title: '添加到其他歌单',
@@ -490,6 +544,9 @@ export struct PlaylistActionsSheet {
 export class TrackActionsController {
   @Trace track: Track | null = null;
   @Trace pickerIds: number[] | null = null;
+  @Trace creatingPlaylist: boolean = false;
+  @Trace pendingIds: number[] = [];
+  @Trace createError: string = '';
   @Trace busy: boolean = false;
 
   openTrack(track: Track): void {
@@ -549,6 +606,13 @@ export struct TrackActionsHost {
             this.controller.track = null;
             AppNav.openArtist(artistId);
           },
+          onOpenAlbum: (albumId: number): void => {
+            this.onNavigate();
+            this.controller.track = null;
+            if (albumId > 0) {
+              AppNav.openAlbum(albumId);
+            }
+          },
           onDismiss: (): void => {
             this.controller.track = null;
           },
@@ -560,6 +624,17 @@ export struct TrackActionsHost {
             ? '添加到其他歌单'
             : L10n.fmt('fmt_add_tracks', [(this.controller.pickerIds as number[]).length]),
           excludeId: this.excludePlaylistId,
+          showCreate: MusicRepository.canWritePlaylists,
+          onCreate: (): void => {
+            const ids = this.controller.pickerIds;
+            if (ids === null || this.controller.busy) {
+              return;
+            }
+            this.controller.pendingIds = ids.slice();
+            this.controller.pickerIds = null;
+            this.controller.createError = '';
+            this.controller.creatingPlaylist = true;
+          },
           onDismiss: (): void => {
             if (!this.controller.busy) {
               this.controller.pickerIds = null;
@@ -579,6 +654,40 @@ export struct TrackActionsHost {
             }).finally((): void => {
               this.controller.busy = false;
               this.controller.pickerIds = null;
+            });
+          },
+        })
+      }
+      if (this.controller.creatingPlaylist) {
+        PlaylistNameSheet({
+          title: '新建歌单',
+          initialName: '',
+          confirmText: '创建并添加',
+          busy: this.controller.busy,
+          error: this.controller.createError,
+          onDismiss: (): void => {
+            if (!this.controller.busy) {
+              this.controller.creatingPlaylist = false;
+              this.controller.pendingIds = [];
+              this.controller.createError = '';
+            }
+          },
+          onConfirm: (name: string): void => {
+            const ids = this.controller.pendingIds.slice();
+            this.controller.busy = true;
+            this.controller.createError = '';
+            MusicRepository.createPlaylist(name).then((created: Playlist): Promise<void> =>
+              MusicRepository.addTracksToPlaylist(created.id, ids).then((): void => {
+                AppUI.toast(L10n.fmt('fmt_added_to_playlist', [created.name]));
+                this.controller.creatingPlaylist = false;
+                this.controller.pendingIds = [];
+                this.onPicked();
+              }),
+            ).catch((err: Object): void => {
+              this.controller.createError = err instanceof Error && err.message.length > 0
+                ? err.message : '创建歌单失败';
+            }).finally((): void => {
+              this.controller.busy = false;
             });
           },
         })

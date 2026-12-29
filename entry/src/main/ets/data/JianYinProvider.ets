@@ -1,5 +1,6 @@
 import { Api, ApiException } from './Api';
 import { Session, User } from './Session';
+import { JianYinAuth } from './JianYinAuth';
 import { JObj, jObj, jArr, jInt, jBool, jStr, isNull, errText } from './Json';
 import {
   Album, Track, Playlist, AlbumDetail, PlaylistDetail, HomeData, PageData, SearchResults,
@@ -8,7 +9,47 @@ import {
   parseComments, albumList, playlistList, intIds,
 } from './Models';
 import { MusicProvider } from './MusicProvider';
-import { ProviderCapabilities, ProviderKind, PROVIDER_JIANYIN } from './ProviderTypes';
+import { MediaLink } from './MediaLink';
+import {
+  BaseUrlRules, FieldSchema, ProviderCapabilities, ProviderDescriptor, ProviderKind, PROVIDER_JIANYIN,
+} from './ProviderTypes';
+
+export const JIANYIN_DESCRIPTOR: ProviderDescriptor = new ProviderDescriptor(
+  PROVIDER_JIANYIN,
+  'GuoBeng',
+  '简音自有服务端，支持评论、歌单与账户资料',
+  new ProviderCapabilities({
+    login: true,
+    comments: true,
+    register: true,
+    guest: true,
+    playlistReorder: true,
+    playlistWrite: true,
+    playlists: true,
+    lyrics: true,
+    account: true,
+    profileEdit: true,
+    avatarUpload: true,
+    changePassword: true,
+    search: true,
+    albums: true,
+    artists: true,
+  }),
+  [
+    new FieldSchema('server', '服务器地址', 'text', true, 'http://your-server:8000',
+      '真机填电脑的局域网 IP 和端口，例如 http://your-server:8000', '', true),
+  ],
+  [
+    new FieldSchema('account', '账号', 'text', true, '你的账号'),
+    new FieldSchema('password', '密码', 'password', true, '输入密码'),
+  ],
+  [
+    new FieldSchema('username', '用户名', 'text', true, '设置一个用户名'),
+    new FieldSchema('password', '密码', 'password', true, '输入密码'),
+    new FieldSchema('nickname', '昵称', 'text', false, '可留空'),
+  ],
+  new BaseUrlRules(8000, ['/api/v1'], ''),
+);
 
 function params(entries: string[][]): Map<string, string> {
   const m = new Map<string, string>();
@@ -21,10 +62,10 @@ function params(entries: string[][]): Map<string, string> {
 /** 简音自有后端。 */
 export class JianYinProvider implements MusicProvider {
   readonly kind: ProviderKind = PROVIDER_JIANYIN;
-  readonly capabilities: ProviderCapabilities = new ProviderCapabilities(true, true, true, true, true);
+  readonly capabilities: ProviderCapabilities = JIANYIN_DESCRIPTOR.capabilities;
 
   private ensureLoggedIn(): void {
-    if (!Session.loggedIn) {
+    if (!JianYinAuth.isLoggedIn()) {
       throw new Error('请先登录');
     }
   }
@@ -103,8 +144,20 @@ export class JianYinProvider implements MusicProvider {
     return jStr(data, 'lyrics');
   }
 
+  async resolveImageUrl(path: string): Promise<MediaLink> {
+    const data = await Api.postObject('/media/link', { 'path': path });
+    const url = Session.mediaUrl(jStr(data, 'url'));
+    return new MediaLink(url, jInt(data, 'expires_in', 3600));
+  }
+
+  async resolveAudioUrl(trackId: number, directUrl: string): Promise<MediaLink> {
+    const data = await Api.postObject(`/tracks/${trackId}/audio-link`, null);
+    const url = Session.mediaUrl(jStr(data, 'url'));
+    return new MediaLink(url, jInt(data, 'expires_in', 3600));
+  }
+
   async comments(trackId: number, page: number = 1, pageSize: number = 50): Promise<CommentsPage> {
-    if (!Session.loggedIn) {
+    if (!JianYinAuth.isLoggedIn()) {
       return new CommentsPage([], 0);
     }
     const data = await Api.getObject(`/tracks/${trackId}/comments`, params([
@@ -122,7 +175,7 @@ export class JianYinProvider implements MusicProvider {
   }
 
   async playlists(): Promise<Playlist[]> {
-    if (!Session.loggedIn) {
+    if (!JianYinAuth.isLoggedIn()) {
       return [];
     }
     const arr = await Api.getArray('/favorite-lists');
@@ -269,8 +322,7 @@ export class JianYinProvider implements MusicProvider {
   }
 
   async login(baseUrl: string, account: string, password: string): Promise<User | null> {
-    Session.setProviderKind(PROVIDER_JIANYIN);
-    const normalized = Session.normalizeBase(baseUrl, PROVIDER_JIANYIN);
+    const normalized = JIANYIN_DESCRIPTOR.normalizeBase(baseUrl);
     if (normalized !== Session.baseUrl) {
       Session.setBaseUrl(normalized);
     }
@@ -278,13 +330,12 @@ export class JianYinProvider implements MusicProvider {
     if (result.accessToken.length === 0) {
       throw new Error('服务器未返回登录令牌');
     }
-    Session.saveLogin(result.accessToken, result.refreshToken, result.user);
+    JianYinAuth.saveLogin(result.accessToken, result.refreshToken, result.user);
     return result.user;
   }
 
   async guest(baseUrl: string): Promise<void> {
-    Session.setProviderKind(PROVIDER_JIANYIN);
-    const normalized = Session.normalizeBase(baseUrl, PROVIDER_JIANYIN);
+    const normalized = JIANYIN_DESCRIPTOR.normalizeBase(baseUrl);
     if (normalized.length === 0) {
       throw new Error('请填写服务器地址');
     }
@@ -300,12 +351,11 @@ export class JianYinProvider implements MusicProvider {
       }
       throw new Error(errText(err, '游客访问失败'));
     }
-    Session.enterGuest();
+    JianYinAuth.enterGuest();
   }
 
   async register(baseUrl: string, username: string, password: string, nickname: string): Promise<User | null> {
-    Session.setProviderKind(PROVIDER_JIANYIN);
-    const normalized = Session.normalizeBase(baseUrl, PROVIDER_JIANYIN);
+    const normalized = JIANYIN_DESCRIPTOR.normalizeBase(baseUrl);
     if (normalized !== Session.baseUrl) {
       Session.setBaseUrl(normalized);
     }
@@ -313,14 +363,14 @@ export class JianYinProvider implements MusicProvider {
     if (result.accessToken.length === 0) {
       throw new Error('服务器未返回注册令牌');
     }
-    Session.saveLogin(result.accessToken, result.refreshToken, result.user);
+    JianYinAuth.saveLogin(result.accessToken, result.refreshToken, result.user);
     return result.user;
   }
 
   /** 退出登录立即生效：本地会话先清，服务端登出放后台，不等网络返回。 */
   async logout(): Promise<void> {
     const pending = Api.logout();
-    Session.clear();
+    JianYinAuth.clearSession();
     try {
       await pending;
     } catch (err) {
@@ -365,7 +415,7 @@ export class JianYinProvider implements MusicProvider {
   }
 
   async profileStats(): Promise<ProfileStats> {
-    if (!Session.loggedIn) {
+    if (!JianYinAuth.isLoggedIn()) {
       return new ProfileStats(0, 0, 0);
     }
     const tracks = await Api.getObject('/tracks', params([
@@ -386,7 +436,7 @@ export class JianYinProvider implements MusicProvider {
     if (user === null) {
       throw new Error('服务器未返回用户信息');
     }
-    Session.saveUser(user);
+    JianYinAuth.updateUser(user);
     return user;
   }
 }

@@ -1,21 +1,16 @@
-import { Session } from '../../data/Session';
 import { MusicRepository } from '../../data/MusicRepository';
 import { Playlist } from '../../data/Models';
-import { Player } from '../../playback/PlayerEngine';
-import { Theme, Typo, withAlpha, TRANSPARENT, InkPalette } from '../Theme';
+import { Theme, Typo, withAlpha } from '../Theme';
 import {
-  InkText, Kicker, Artwork, Hairline, RoundIconButton, PageHeader,
-  LoadingBox, ErrorBox, EmptyBox, LoginPrompt,
-  LoadState, Loading, Success, LoadError,
+  InkText, Kicker, Artwork, Hairline, RoundIconButton, PageHeader, LoadingBox, ErrorBox, EmptyBox, LoginPrompt, ThemedRefreshBuilder, Loading, Success, LoadError,
 } from '../Components';
 import { InkGlyph } from '../Icons';
 import { AppUI } from '../AppState';
 import { AppNav } from '../AppNav';
 import { L10n } from '../../data/L10n';
-import { PlaylistsViewModel, PlaylistViewModel } from '../ScreenViewModels';
+import { PlaylistsViewModel } from '../ScreenViewModels';
 import {
-  SelectionActionBar, SelectionAction, TrackActionsController, TrackActionsHost,
-  PlaylistNameSheet, DeletePlaylistSheet, PlaylistActionsSheet,
+  PlaylistNameSheet,
 } from './TrackActions';
 
 /** LazyForEach 数据源：歌单列表 + 拖拽移动通知。 */
@@ -64,12 +59,15 @@ class PlaylistSource implements IDataSource {
     // onMove 时框架已经移动了 ListItem，这里只同步数据；再发 onDataMove 会被移动第二次。
   }
 
-  sameOrderAs(items: Playlist[]): boolean {
+  /** 顺序歌单名、数量、封面任一展示字段变化都要重建行，否则加歌后预览仍显示旧数量。 */
+  sameItemsAs(items: Playlist[]): boolean {
     if (this.items.length !== items.length) {
       return false;
     }
     for (let i = 0; i < items.length; i++) {
-      if (this.items[i].id !== items[i].id) {
+      const a = this.items[i];
+      const b = items[i];
+      if (a.id !== b.id || a.name !== b.name || a.count !== b.count || a.coverUrl !== b.coverUrl) {
         return false;
       }
     }
@@ -85,6 +83,7 @@ export struct PlaylistsScreen {
   @Local actionBusy: boolean = false;
   @Local actionError: string = '';
   @Local refreshing: boolean = false;
+  private refreshAt: number = 0;
   private source: PlaylistSource = new PlaylistSource();
 
   aboutToAppear(): void {
@@ -100,21 +99,33 @@ export struct PlaylistsScreen {
   onStateChange(): void {
     const state = this.vm.state;
     if (state instanceof Success) {
-      this.refreshing = false;
+      this.finishRefresh();
       const items = (state as Success<Playlist[]>).data;
-      if (!this.source.sameOrderAs(items)) {
+      if (!this.source.sameItemsAs(items)) {
         this.source.reload(items);
       }
     } else if (state instanceof LoadError) {
-      this.refreshing = false;
+      this.finishRefresh();
     }
   }
 
-  private refresh(): void {
-    this.refreshing = true;
-    this.vm.load(true, (): void => {
+  /** 保底展示刷新指示器一段时间：本地歌单同步返回，立即置 false 会让 Refresh 收不到状态切换。 */
+  private finishRefresh(): void {
+    const elapsed = Date.now() - this.refreshAt;
+    const wait = elapsed >= 320 ? 0 : 320 - elapsed;
+    if (wait <= 0) {
       this.refreshing = false;
-    });
+      return;
+    }
+    setTimeout((): void => {
+      this.refreshing = false;
+    }, wait);
+  }
+
+  private refresh(): void {
+    this.refreshAt = Date.now();
+    this.refreshing = true;
+    this.vm.load(true);
   }
 
   build() {
@@ -128,7 +139,9 @@ export struct PlaylistsScreen {
         })
 
         Column({ space: 0 }) {
-          if (!Session.loggedIn) {
+          if (!MusicRepository.capabilities.playlists) {
+            EmptyBox({ title: '当前服务不支持歌单', subtitle: '该协议未声明歌单能力' })
+          } else if (!MusicRepository.canReadPlaylists) {
             LoginPrompt({
               onLogin: (): void => AppNav.openProfileTab(),
             })
@@ -143,7 +156,7 @@ export struct PlaylistsScreen {
             if ((this.vm.state as Success<Playlist[]>).data.length === 0) {
               EmptyBox({ title: '还没有歌单', subtitle: '点击右上角加号创建你的第一个歌单' })
             } else {
-              Refresh({ refreshing: this.refreshing }) {
+              Refresh({ refreshing: this.refreshing, builder: ThemedRefreshBuilder }) {
                 this.playlistList()
               }
               .onRefreshing(() => this.refresh())
@@ -192,7 +205,7 @@ export struct PlaylistsScreen {
 
   @Builder
   headerTrailing() {
-    if (Session.loggedIn) {
+    if (MusicRepository.canWritePlaylists) {
       RoundIconButton({
         icon: 'add',
         desc: '新建歌单',

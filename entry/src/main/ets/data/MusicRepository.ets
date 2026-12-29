@@ -3,31 +3,68 @@ import {
   Album, AlbumDetail, ArtistDetail, CommentsPage, HomeData, PageData, Playlist,
   PlaylistDetail, ProfileStats, SearchResults, Track,
 } from './Models';
-import { JianYinProvider } from './JianYinProvider';
-import { SubsonicProvider } from './SubsonicProvider';
 import { MusicProvider } from './MusicProvider';
-import {
-  ProviderCapabilities, ProviderKind, PROVIDER_JIANYIN, PROVIDER_SUBSONIC,
-} from './ProviderTypes';
+import { MediaLink } from './MediaLink';
+import { ProviderCapabilities } from './ProviderTypes';
+import { ProviderRegistry } from './ProviderRegistry';
 
 /**
  * 全应用唯一的数据门面。
- * 页面只依赖这里；具体协议由当前登录的服务决定。
+ * 页面只依赖这里；具体协议由内置协议注册表按当前生效协议实例化。
  */
 class MusicRepositoryFacade {
-  private jianYin: JianYinProvider = new JianYinProvider();
-  private subsonic: SubsonicProvider = new SubsonicProvider();
+  private providers: Map<string, MusicProvider> = new Map();
+  private activeKey: string = '';
+
+  /** 会话切换/刷新时丢弃所有协议实例及其内部 ID 映射缓存。 */
+  reset(): void {
+    this.providers = new Map();
+    this.activeKey = '';
+  }
 
   private active(): MusicProvider {
-    return Session.providerKind === PROVIDER_SUBSONIC ? this.subsonic : this.jianYin;
+    const kind = Session.providerKind;
+    if (kind.length === 0) {
+      throw new Error('请先选择服务协议');
+    }
+    // 协议、地址或会话版本变化后重新实例化，避免沿用旧协议的 ID 映射与缓存。
+    const key = `${kind}|${Session.baseUrl}|${Session.dataVersion}`;
+    if (key !== this.activeKey) {
+      this.providers = new Map();
+      this.activeKey = key;
+    }
+    const existing = this.providers.get(kind);
+    if (existing !== undefined) {
+      return existing;
+    }
+    const created = ProviderRegistry.create(kind);
+    if (created === null) {
+      throw new Error('未知的服务协议');
+    }
+    this.providers.set(kind, created);
+    return created;
   }
 
   get capabilities(): ProviderCapabilities {
     return this.active().capabilities;
   }
 
-  get providerKind(): ProviderKind {
-    return Session.providerKind;
+  /** 歌单读取：能力存在；需要登录的协议必须已登录（游客或未登录不读取）。 */
+  get canReadPlaylists(): boolean {
+    const caps = this.capabilities;
+    return caps.playlists && (!caps.login || Session.loggedIn);
+  }
+
+  /** 歌单写入：在可读基础上要求声明了写入能力。 */
+  get canWritePlaylists(): boolean {
+    const caps = this.capabilities;
+    return this.canReadPlaylists && caps.playlistWrite;
+  }
+
+  /** 评论：能力存在，且声明需要登录的协议必须已登录。 */
+  get canPostComments(): boolean {
+    const caps = this.capabilities;
+    return caps.comments && (!caps.login || Session.loggedIn);
   }
 
   home(): Promise<HomeData> {
@@ -57,6 +94,14 @@ class MusicRepositoryFacade {
 
   lyrics(trackId: number): Promise<string> {
     return this.active().lyrics(trackId);
+  }
+
+  resolveImageUrl(path: string): Promise<MediaLink> {
+    return this.active().resolveImageUrl(path);
+  }
+
+  resolveAudioUrl(trackId: number, directUrl: string): Promise<MediaLink> {
+    return this.active().resolveAudioUrl(trackId, directUrl);
   }
 
   comments(trackId: number, page: number = 1, pageSize: number = 50): Promise<CommentsPage> {
@@ -111,43 +156,22 @@ class MusicRepositoryFacade {
     return this.active().searchTracks(query, page, pageSize);
   }
 
-  /** 选择服务后登录；页面不再直接碰具体协议。失败时恢复原服务，避免半切换状态。 */
-  async login(providerKind: ProviderKind, baseUrl: string, account: string,
-    password: string): Promise<User | null> {
-    const previous = Session.providerKind;
-    Session.setProviderKind(providerKind);
-    try {
-      return await this.active().login(baseUrl, account, password);
-    } catch (err) {
-      Session.setProviderKind(previous);
-      if (err instanceof Error) {
-        throw err;
-      }
-      throw new Error('登录失败');
-    }
+  /** 对当前生效协议登录；协议切换只在引导/服务协议设置里发生。 */
+  login(baseUrl: string, account: string, password: string): Promise<User | null> {
+    return this.active().login(baseUrl, account, password);
   }
 
-  /** 游客模式：只切换服务与地址，不登录；失败时恢复原服务。 */
-  async guest(providerKind: ProviderKind, baseUrl: string): Promise<void> {
-    const previousKind = Session.providerKind;
-    const previousGuest = Session.guestMode;
-    Session.setProviderKind(providerKind);
-    try {
-      await this.active().guest(baseUrl);
-    } catch (err) {
-      Session.setProviderKind(previousKind);
-      Session.setGuestMode(previousGuest);
-      if (err instanceof Error) {
-        throw err;
-      }
-      throw new Error('游客模式连接失败');
-    }
+  /** 对当前生效协议进入游客模式。 */
+  guest(baseUrl: string): Promise<void> {
+    return this.active().guest(baseUrl);
   }
 
-  /** 注册只属于简音后端；登录页在非简音服务下会隐藏入口。 */
+  /** 注册能力由协议声明；不支持注册的协议会直接抛出错误。 */
   register(baseUrl: string, username: string, password: string, nickname: string): Promise<User | null> {
-    Session.setProviderKind(PROVIDER_JIANYIN);
-    return this.jianYin.register(baseUrl, username, password, nickname);
+    if (!this.active().capabilities.register) {
+      return Promise.reject(new Error('当前服务不支持注册'));
+    }
+    return this.active().register(baseUrl, username, password, nickname);
   }
 
   logout(): Promise<void> {

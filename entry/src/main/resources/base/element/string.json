@@ -1,10 +1,6 @@
 {
   "string": [
     {
-      "name": "module_desc",
-      "value": "简音主模块"
-    },
-    {
       "name": "EntryAbility_desc",
       "value": "简音 - MusicServer 客户端"
     },
@@ -13,668 +9,8 @@
       "value": "简音"
     },
     {
-      "name": "s_unknown_artist",
-      "value": "未知艺人"
-    },
-    {
-      "name": "s_failed_to_load",
-      "value": "加载失败"
-    },
-    {
-      "name": "s_album",
-      "value": "专辑"
-    },
-    {
-      "name": "s_select_all",
-      "value": "全选"
-    },
-    {
-      "name": "s_play_all",
-      "value": "播放全部"
-    },
-    {
-      "name": "s_playlist",
-      "value": "歌单"
-    },
-    {
-      "name": "s_added_to_queue",
-      "value": "已加入播放列表"
-    },
-    {
-      "name": "s_more",
-      "value": "更多"
-    },
-    {
-      "name": "s_library",
-      "value": "曲库"
-    },
-    {
-      "name": "s_profile",
-      "value": "我的"
-    },
-    {
-      "name": "s_deselect_all",
-      "value": "取消全选"
-    },
-    {
-      "name": "s_songs",
-      "value": "歌曲"
-    },
-    {
-      "name": "s_unknown_album",
-      "value": "未知专辑"
-    },
-    {
-      "name": "s_sign_in",
-      "value": "登录账户"
-    },
-    {
-      "name": "s_retry",
-      "value": "重试"
-    },
-    {
-      "name": "s_next",
-      "value": "下一首"
-    },
-    {
-      "name": "s_home",
-      "value": "首页"
-    },
-    {
-      "name": "s_failed_to_load_songs",
-      "value": "加载歌曲失败"
-    },
-    {
-      "name": "s_playlist_name_cannot_be_empty",
-      "value": "歌单名称不能为空"
-    },
-    {
-      "name": "s_failed_to_load_lyrics",
-      "value": "歌词加载失败"
-    },
-    {
-      "name": "s_done",
-      "value": "完成"
-    },
-    {
-      "name": "s_tracks",
-      "value": "曲目"
-    },
-    {
-      "name": "s_search",
-      "value": "搜索"
-    },
-    {
-      "name": "s_queue",
-      "value": "播放列表"
-    },
-    {
-      "name": "s_comments",
-      "value": "评论"
-    },
-    {
-      "name": "s_duration",
-      "value": "时长"
-    },
-    {
-      "name": "s_add_to_playlist",
-      "value": "添加到歌单"
-    },
-    {
-      "name": "s_rename_playlist",
-      "value": "重命名歌单"
-    },
-    {
-      "name": "s_new_playlist",
-      "value": "新建歌单"
-    },
-    {
-      "name": "s_appearance",
-      "value": "外观主题"
-    },
-    {
-      "name": "s_try_another_keyword",
-      "value": "换一个关键词试试"
-    },
-    {
-      "name": "s_add_to_queue",
-      "value": "加入播放列表"
-    },
-    {
-      "name": "s_add_to_another_playlist",
-      "value": "添加到其他歌单"
-    },
-    {
-      "name": "s_cancel",
-      "value": "取消"
-    },
-    {
-      "name": "s_close",
-      "value": "关闭"
-    },
-    {
-      "name": "s_sign_in_to_view_your_playlists",
-      "value": "登录后查看\n你的歌单"
-    },
-    {
-      "name": "s_sign_in_to_sync_favorites_and_playlist_order",
-      "value": "登录账号后同步收藏列表与歌单顺序。"
-    },
-    {
-      "name": "s_sign_in_2",
-      "value": "去登录"
-    },
-    {
-      "name": "s_pause",
-      "value": "暂停"
-    },
-    {
-      "name": "s_play",
-      "value": "播放"
-    },
-    {
-      "name": "s_failed_to_create_playlist",
-      "value": "创建歌单失败"
-    },
-    {
-      "name": "s_failed_to_save_playlist_order",
-      "value": "保存歌单顺序失败"
-    },
-    {
-      "name": "s_rename_failed",
-      "value": "重命名失败"
-    },
-    {
-      "name": "s_failed_to_delete_playlist",
-      "value": "删除歌单失败"
-    },
-    {
-      "name": "s_failed_to_save_track_order",
-      "value": "保存歌曲顺序失败"
-    },
-    {
-      "name": "s_search_failed",
-      "value": "搜索失败"
-    },
-    {
-      "name": "s_sign_in_failed",
-      "value": "登录失败"
-    },
-    {
-      "name": "s_failed_to_connect_in_guest_mode",
-      "value": "游客模式连接失败"
-    },
-    {
-      "name": "s_registration_failed",
-      "value": "注册失败"
-    },
-    {
-      "name": "s_failed_to_load_comments",
-      "value": "评论加载失败"
-    },
-    {
-      "name": "s_sign_in_to_comment",
-      "value": "登录后才能发表评论"
-    },
-    {
-      "name": "s_comment_posted",
-      "value": "评论已发布"
-    },
-    {
-      "name": "s_failed_to_send_comment",
-      "value": "评论发送失败"
-    },
-    {
-      "name": "s_search_songs_albums",
-      "value": "搜索歌曲、专辑"
-    },
-    {
-      "name": "s_no_songs",
-      "value": "暂无歌曲"
-    },
-    {
-      "name": "s_this_album_has_no_songs",
-      "value": "专辑还没有歌曲"
-    },
-    {
-      "name": "s_upload_audio_in_the_admin_panel_to_play",
-      "value": "在管理端上传音频后即可播放"
-    },
-    {
-      "name": "s_unknown_year",
-      "value": "未知年份"
-    },
-    {
-      "name": "s_no_genre",
-      "value": "未标记曲风"
-    },
-    {
-      "name": "s_artist",
-      "value": "艺人"
-    },
-    {
-      "name": "s_no_public_albums_yet",
-      "value": "还没有公开专辑"
-    },
-    {
-      "name": "s_albums_by_this_artist_will_appear_here",
-      "value": "该艺人名下的专辑会出现在这里"
-    },
-    {
-      "name": "s_no_tracks_yet",
-      "value": "暂无参与歌曲"
-    },
-    {
-      "name": "s_collaborations_by_this_artist_will_appear_here",
-      "value": "该艺人参与的合作曲也会出现在这里"
-    },
-    {
-      "name": "s_for_you",
-      "value": "为你推荐"
-    },
-    {
-      "name": "s_all_albums",
-      "value": "全部专辑"
-    },
-    {
-      "name": "s_recently_added",
-      "value": "最近上架"
-    },
-    {
-      "name": "s_popular_albums",
-      "value": "热门专辑"
-    },
-    {
-      "name": "s_select_songs",
-      "value": "选择歌曲"
-    },
-    {
-      "name": "s_no_songs_in_the_library",
-      "value": "曲库还没有歌曲"
-    },
-    {
-      "name": "s_they_will_appear_after_the_admin_adds_them",
-      "value": "等待管理员上架后会自动出现在这里"
-    },
-    {
-      "name": "s_no_albums_in_the_library",
-      "value": "曲库还没有专辑"
-    },
-    {
-      "name": "s_they_will_appear_after_the_admin_adds_them_2",
-      "value": "管理员上架专辑后会出现在这里"
-    },
-    {
-      "name": "s_playback_speed",
-      "value": "播放速度"
-    },
-    {
-      "name": "s_collapse",
-      "value": "收起"
-    },
-    {
-      "name": "s_swipe_left_or_right_for_lyrics",
-      "value": "左右滑动查看歌词"
-    },
-    {
-      "name": "s_no_lyrics",
-      "value": "暂无歌词"
-    },
-    {
-      "name": "s_this_track_has_no_lrc_lyrics",
-      "value": "这首歌还没有上传 LRC 歌词"
-    },
-    {
-      "name": "s_previous",
-      "value": "上一首"
-    },
-    {
-      "name": "s_lyrics",
-      "value": "歌词"
-    },
-    {
-      "name": "s_queue_2",
-      "value": "列表"
-    },
-    {
-      "name": "s_no_comments_yet",
-      "value": "还没有评论"
-    },
-    {
-      "name": "s_share_your_thoughts",
-      "value": "说说你听完这首歌的感受"
-    },
-    {
-      "name": "s_loading",
-      "value": "加载中…"
-    },
-    {
-      "name": "s_view_more_comments",
-      "value": "查看更多评论"
-    },
-    {
-      "name": "s_sign_in_to_comment_2",
-      "value": "登录后可以发表评论"
-    },
-    {
-      "name": "s_say_something",
-      "value": "说点什么…"
-    },
-    {
-      "name": "s_listen",
-      "value": "听"
-    },
-    {
-      "name": "s_view_album",
-      "value": "查看专辑"
-    },
-    {
-      "name": "s_choose_a_playlist",
-      "value": "选择目标歌单"
-    },
-    {
-      "name": "s_just_now",
-      "value": "刚刚"
-    },
-    {
-      "name": "s_failed_to_remove_from_playlist",
-      "value": "移出歌单失败"
-    },
-    {
-      "name": "s_this_playlist_has_no_songs",
-      "value": "这个歌单还没有歌曲"
-    },
-    {
-      "name": "s_long_press_a_song_in_the_library_to_add_it",
-      "value": "在曲库中长按歌曲即可加入歌单"
-    },
-    {
-      "name": "s_save",
-      "value": "保存"
-    },
-    {
-      "name": "s_tap_songs_to_select",
-      "value": "点击歌曲进行选择"
-    },
-    {
-      "name": "s_long_press_a_song_to_reorder",
-      "value": "长按歌曲可拖动排序"
-    },
-    {
-      "name": "s_no_playlists_yet",
-      "value": "还没有歌单"
-    },
-    {
-      "name": "s_tap_in_the_top_right_to_create_your_first_playli",
-      "value": "点击右上角加号创建你的第一个歌单"
-    },
-    {
-      "name": "s_create",
-      "value": "创建"
-    },
-    {
-      "name": "s_sign_in_to_sync_playlists_and_favorites",
-      "value": "登录后同步歌单与收藏"
-    },
-    {
-      "name": "s_settings",
-      "value": "设置"
-    },
-    {
-      "name": "s_about_jianyin",
-      "value": "关于简音"
-    },
-    {
-      "name": "s_version_server_and_client_information",
-      "value": "版本、服务器与客户端信息"
-    },
-    {
-      "name": "s_create_account",
-      "value": "创建账户"
-    },
-    {
-      "name": "s_register_to_sync_playlists_and_favorites",
-      "value": "注册后即可同步歌单与收藏。"
-    },
-    {
-      "name": "s_server_account_and_tokens_are_stored_on_this_dev",
-      "value": "服务器、账号与登录令牌都保存在本机，可随时切换。"
-    },
-    {
-      "name": "s_service_type",
-      "value": "服务类型"
-    },
-    {
-      "name": "s_quick_fill",
-      "value": "快捷填充"
-    },
-    {
-      "name": "s_login_record_deleted",
-      "value": "已删除该登录记录"
-    },
-    {
-      "name": "s_server_address",
-      "value": "服务器地址"
-    },
-    {
-      "name": "s_username",
-      "value": "用户名"
-    },
-    {
-      "name": "s_account",
-      "value": "账号"
-    },
-    {
-      "name": "s_choose_a_username",
-      "value": "设置一个用户名"
-    },
-    {
-      "name": "s_your_account",
-      "value": "你的账号"
-    },
-    {
-      "name": "s_nickname",
-      "value": "昵称"
-    },
-    {
-      "name": "s_optional",
-      "value": "可留空"
-    },
-    {
-      "name": "s_password",
-      "value": "密码"
-    },
-    {
-      "name": "s_enter_password",
-      "value": "输入密码"
-    },
-    {
-      "name": "s_register_and_sign_in",
-      "value": "注册并登录"
-    },
-    {
-      "name": "s_sign_in_3",
-      "value": "登录"
-    },
-    {
-      "name": "s_browse_only_guest_mode",
-      "value": "仅浏览（游客模式）"
-    },
-    {
-      "name": "s_already_have_an_account_sign_in",
-      "value": "已有账号？返回登录"
-    },
-    {
-      "name": "s_no_account_create_one",
-      "value": "没有账号？创建一个"
-    },
-    {
-      "name": "s_super_admin",
-      "value": "超级管理员"
-    },
-    {
-      "name": "s_admin",
-      "value": "管理员"
-    },
-    {
-      "name": "s_user",
-      "value": "普通用户"
-    },
-    {
-      "name": "s_sign_out",
-      "value": "退出登录"
-    },
-    {
-      "name": "s_search_your_library",
-      "value": "搜索你的音乐库"
-    },
-    {
-      "name": "s_enter_a_song_album_or_artist",
-      "value": "输入歌名、专辑名或艺人名"
-    },
-    {
-      "name": "s_no_songs_found",
-      "value": "没有找到歌曲"
-    },
-    {
-      "name": "s_open_github",
-      "value": "打开 GitHub"
-    },
-    {
-      "name": "s_jianyin",
-      "value": "简音"
-    },
-    {
-      "name": "s_version_1_1_3",
-      "value": "版本 1.1.3"
-    },
-    {
-      "name": "s_a_music_frontend_that_feels_closer_to_a_mainstre",
-      "value": "使用体验更像常规流媒体的音乐前端APP"
-    },
-    {
-      "name": "s_our_philosophy_is_to_make_the_experience_feel_cl",
-      "value": "简音希望把自托管音乐库的使用体验做得像日常流媒体一样顺手：打开就能看到封面、推荐、专辑和艺人，播放、队列、歌词、搜索、歌单都在熟悉的位置。界面克制、动画流畅、信息层级清楚；音乐数据留在自己的服务器上，不绑定云账号，也不锁定单一后端。GuoBeng 与 Navidrome/Subsonic 都可以接入，未开放登录的服务器也可以用游客模式直接浏览。"
-    },
-    {
-      "name": "s_open_source_backends",
-      "value": "开源后端"
-    },
-    {
-      "name": "s_about",
-      "value": "关于"
-    },
-    {
-      "name": "s_remove_from_playlist",
-      "value": "移出歌单"
-    },
-    {
-      "name": "s_failed_to_load_playlists",
-      "value": "加载歌单失败"
-    },
-    {
-      "name": "s_no_other_playlists_create_one_on_the_playlists_p",
-      "value": "没有其他歌单，请先在歌单页创建。"
-    },
-    {
-      "name": "s_remove_from_this_playlist",
-      "value": "从该歌单移出"
-    },
-    {
-      "name": "s_playlist_name",
-      "value": "歌单名称"
-    },
-    {
-      "name": "s_name_your_playlist",
-      "value": "给歌单起个名字"
-    },
-    {
-      "name": "s_the_playlist_will_be_deleted_the_songs_stay_in_y",
-      "value": "歌单会被删除，歌曲本身不会从音乐库移除。"
-    },
-    {
-      "name": "s_delete",
-      "value": "删除"
-    },
-    {
-      "name": "s_playlist_actions",
-      "value": "歌单操作"
-    },
-    {
-      "name": "s_delete_playlist",
-      "value": "删除歌单"
-    },
-    {
-      "name": "s_failed_to_add_to_playlist",
-      "value": "加入歌单失败"
-    },
-    {
-      "name": "s_long_press_to_reorder",
-      "value": "长按可排序"
-    },
-    {
-      "name": "fmt_selected_count",
-      "value": "已选 · %d 首"
-    },
-    {
-      "name": "fmt_songs_count",
-      "value": "歌曲 · %d"
-    },
-    {
-      "name": "fmt_albums_count",
-      "value": "专辑 · %d"
-    },
-    {
-      "name": "fmt_playlists_count",
-      "value": "歌单 · %d"
-    },
-    {
-      "name": "fmt_loaded_all_songs",
-      "value": "已加载全部 · %d 首"
-    },
-    {
-      "name": "fmt_loaded_all_albums",
-      "value": "已加载全部 · %d 张专辑"
-    },
-    {
-      "name": "fmt_queue_count",
-      "value": "队列 · %d 首"
-    },
-    {
-      "name": "fmt_comments_count",
-      "value": "评论 · %d 条"
-    },
-    {
-      "name": "fmt_minutes_ago",
-      "value": "%d 分钟前"
-    },
-    {
-      "name": "fmt_hours_ago",
-      "value": "%d 小时前"
-    },
-    {
-      "name": "fmt_days_ago",
-      "value": "%d 天前"
-    },
-    {
-      "name": "fmt_service",
-      "value": "服务 · %s"
-    },
-    {
-      "name": "fmt_guest_mode",
-      "value": "游客模式 · %s"
-    },
-    {
-      "name": "fmt_no_results",
-      "value": "没有找到「%s」"
-    },
-    {
       "name": "fmt_add_tracks",
       "value": "添加 %d 首到歌单"
-    },
-    {
-      "name": "fmt_delete_playlist",
-      "value": "删除「%s」？"
     },
     {
       "name": "fmt_added_to_playlist",
@@ -685,252 +21,192 @@
       "value": "%s · %s"
     },
     {
+      "name": "fmt_albums_count",
+      "value": "专辑 · %d"
+    },
+    {
       "name": "fmt_artist_counts",
       "value": "%d 张专辑 · %d 首歌曲"
     },
     {
-      "name": "fmt_restart_required",
-      "value": "需要重启应用"
+      "name": "fmt_comments_count",
+      "value": "评论 · %d 条"
     },
     {
-      "name": "fmt_restart_body",
-      "value": "语言或服务设置已更改。请完全关闭并重新打开应用后生效。"
+      "name": "fmt_confirm_clear_library",
+      "value": "将删除已导入的 %d 首歌曲及其应用内文件，且无法恢复。"
+    },
+    {
+      "name": "fmt_confirm_delete_selected",
+      "value": "将从本地曲库移除选中的 %d 首歌曲，并删除应用内的音频副本。"
+    },
+    {
+      "name": "fmt_confirm_delete_track",
+      "value": "将删除《%s》及其应用内的音频副本，且无法恢复。"
+    },
+    {
+      "name": "fmt_current_selector",
+      "value": "当前：%s · 选择与切换"
+    },
+    {
+      "name": "fmt_current_using",
+      "value": "当前使用：%s"
+    },
+    {
+      "name": "fmt_days_ago",
+      "value": "%d 天前"
+    },
+    {
+      "name": "fmt_delete_playlist",
+      "value": "删除「%s」？"
+    },
+    {
+      "name": "fmt_deleted_local_songs",
+      "value": "已删除 %d 首本地歌曲"
+    },
+    {
+      "name": "fmt_enter_server_in_plugin",
+      "value": "请先在「设置 → %s」中填写服务器地址"
+    },
+    {
+      "name": "fmt_fill_field",
+      "value": "请填写%s"
     },
     {
       "name": "fmt_got_it",
       "value": "知道了"
     },
     {
+      "name": "fmt_guest_mode",
+      "value": "游客模式 · %s"
+    },
+    {
+      "name": "fmt_hours_ago",
+      "value": "%d 小时前"
+    },
+    {
+      "name": "fmt_imported_songs",
+      "value": "已导入 %d 首歌曲"
+    },
+    {
       "name": "fmt_language",
       "value": "语言"
-    },
-    {
-      "name": "fmt_language_system",
-      "value": "跟随系统"
-    },
-    {
-      "name": "fmt_language_zh",
-      "value": "中文"
     },
     {
       "name": "fmt_language_en",
       "value": "English"
     },
     {
+      "name": "fmt_language_en_desc",
+      "value": "始终使用英文"
+    },
+    {
+      "name": "fmt_language_system",
+      "value": "跟随系统"
+    },
+    {
       "name": "fmt_language_system_desc",
       "value": "随系统语言自动切换"
+    },
+    {
+      "name": "fmt_language_zh",
+      "value": "中文"
     },
     {
       "name": "fmt_language_zh_desc",
       "value": "始终使用中文"
     },
     {
-      "name": "fmt_language_en_desc",
-      "value": "始终使用英文"
+      "name": "fmt_loaded_all_albums",
+      "value": "已加载全部 · %d 张专辑"
     },
     {
-      "name": "s_follow_system",
-      "value": "跟随系统"
+      "name": "fmt_loaded_all_songs",
+      "value": "已加载全部 · %d 首"
     },
     {
-      "name": "s_light",
-      "value": "浅色"
+      "name": "fmt_local_total_songs",
+      "value": "共 %d 首"
     },
     {
-      "name": "s_dark",
-      "value": "深色"
+      "name": "fmt_local_unsupported",
+      "value": "本地音乐不支持%s"
     },
     {
-      "name": "s_follow_system_dark",
-      "value": "随手机的深色模式自动切换"
+      "name": "fmt_local_usage",
+      "value": "歌曲占用体积 · 已导入 %d 首"
     },
     {
-      "name": "s_always_light",
-      "value": "始终使用亮色界面"
+      "name": "fmt_minutes_ago",
+      "value": "%d 分钟前"
     },
     {
-      "name": "s_always_dark",
-      "value": "始终使用暗色界面"
+      "name": "fmt_no_other_playlists",
+      "value": "还没有其他歌单，可以直接创建一个。"
     },
     {
-      "name": "s_play_in_order",
-      "value": "顺序播放"
+      "name": "fmt_no_results",
+      "value": "没有找到「%s」"
     },
     {
-      "name": "s_repeat_all",
-      "value": "列表循环"
+      "name": "fmt_play_failed",
+      "value": "播放失败：%s"
     },
     {
-      "name": "s_repeat_one",
-      "value": "单曲循环"
+      "name": "fmt_player_init_failed",
+      "value": "播放器初始化失败：%s"
     },
     {
-      "name": "s_shuffle",
-      "value": "随机播放"
+      "name": "fmt_playlists_count",
+      "value": "歌单 · %d"
     },
     {
-      "name": "s_chinese",
-      "value": "中文"
+      "name": "fmt_queue_count",
+      "value": "队列 · %d 首"
     },
     {
-      "name": "s_english",
-      "value": "English"
+      "name": "fmt_restart_body",
+      "value": "语言或服务设置已更改。请完全关闭并重新打开应用后生效。"
     },
     {
-      "name": "s_system_language",
-      "value": "随系统语言自动切换"
+      "name": "fmt_restart_required",
+      "value": "需要重启应用"
     },
     {
-      "name": "s_always_chinese",
-      "value": "始终使用中文"
+      "name": "fmt_selected_count",
+      "value": "已选 · %d 首"
     },
     {
-      "name": "s_always_english",
-      "value": "始终使用英文"
+      "name": "fmt_service",
+      "value": "服务 · %s"
     },
     {
-      "name": "s_language",
-      "value": "语言"
+      "name": "fmt_setup_config",
+      "value": "配置 %s 的连接信息，字段由协议声明。"
     },
     {
-      "name": "s_single",
-      "value": "单曲"
+      "name": "fmt_sign_in_sync",
+      "value": "登录 %s 后即可同步你的歌单与收藏。"
     },
     {
-      "name": "s_soundtrack",
-      "value": "原声"
+      "name": "fmt_songs_count",
+      "value": "歌曲 · %d"
     },
     {
-      "name": "s_compilation",
-      "value": "合辑"
+      "name": "fmt_switching_to",
+      "value": "正在切换到 %s"
     },
     {
-      "name": "s_mini_album",
-      "value": "迷你专辑"
+      "name": "module_desc",
+      "value": "简音主模块"
     },
     {
-      "name": "s_listener",
-      "value": "听众"
+      "name": "s_a_music_frontend_that_feels_closer_to_a_mainstre",
+      "value": "使用体验更像常规流媒体的音乐前端APP"
     },
     {
-      "name": "s_network_error",
-      "value": "网络错误"
-    },
-    {
-      "name": "s_request_failed",
-      "value": "请求失败"
-    },
-    {
-      "name": "s_session_expired",
-      "value": "登录已过期，请重新登录"
-    },
-    {
-      "name": "s_no_access_token",
-      "value": "服务器未返回登录令牌"
-    },
-    {
-      "name": "s_no_register_token",
-      "value": "服务器未返回注册令牌"
-    },
-    {
-      "name": "s_non_json",
-      "value": "服务器返回了非 JSON 响应"
-    },
-    {
-      "name": "s_non_subsonic",
-      "value": "服务器返回了非 Subsonic 响应"
-    },
-    {
-      "name": "s_please_sign_in",
-      "value": "请先登录"
-    },
-    {
-      "name": "s_enter_server",
-      "value": "请填写服务器地址"
-    },
-    {
-      "name": "s_not_subsonic",
-      "value": "当前不是 Navidrome/Subsonic 服务"
-    },
-    {
-      "name": "s_no_register",
-      "value": "该服务不支持注册"
-    },
-    {
-      "name": "s_no_comments",
-      "value": "该服务不支持评论"
-    },
-    {
-      "name": "s_no_playlist_sort",
-      "value": "该服务不支持歌单排序"
-    },
-    {
-      "name": "s_no_track_sort",
-      "value": "该服务不支持歌单内排序"
-    },
-    {
-      "name": "s_album_missing",
-      "value": "专辑不存在"
-    },
-    {
-      "name": "s_playlist_missing",
-      "value": "歌单不存在"
-    },
-    {
-      "name": "s_artist_missing",
-      "value": "艺人不存在"
-    },
-    {
-      "name": "s_media_expired",
-      "value": "媒体 ID 已失效，请刷新列表"
-    },
-    {
-      "name": "s_subsonic_failed",
-      "value": "Subsonic 请求失败"
-    },
-    {
-      "name": "s_player_error",
-      "value": "播放器进入错误状态"
-    },
-    {
-      "name": "s_open_source_projects",
-      "value": "开源项目"
-    },
-    {
-      "name": "s_jianyin_client",
-      "value": "简音客户端"
-    },
-    {
-      "name": "s_guobeng_backend",
-      "value": "GuoBeng 后端"
-    },
-    {
-      "name": "s_settings_network_desc",
-      "value": "服务类型、服务器地址、IP 协议与兜底 DNS"
-    },
-    {
-      "name": "s_playback_settings",
-      "value": "播放设置"
-    },
-    {
-      "name": "s_playback_settings_desc",
-      "value": "播放页与小窗的封面取色"
-    },
-    {
-      "name": "s_theme_settings",
-      "value": "主题设置"
-    },
-    {
-      "name": "s_theme_settings_desc",
-      "value": "深浅色外观与界面语言"
-    },
-    {
-      "name": "s_licenses",
-      "value": "开源协议"
-    },
-    {
-      "name": "s_licenses_desc",
-      "value": "开源项目与许可信息"
+      "name": "s_about",
+      "value": "关于"
     },
     {
       "name": "s_about_app",
@@ -941,148 +217,116 @@
       "value": "版本与客户端信息"
     },
     {
-      "name": "s_network_settings",
-      "value": "网络设置"
+      "name": "s_about_jianyin",
+      "value": "关于简音"
     },
     {
-      "name": "s_sign_out_before_switching",
-      "value": "请先在账户页退出登录，再切换服务类型"
+      "name": "s_account",
+      "value": "账号"
     },
     {
-      "name": "s_network_locked",
-      "value": "已登录状态下不能切换服务类型，修改服务器地址后需要重新登录。"
-    },
-    {
-      "name": "s_network_hint_subsonic",
-      "value": "填 Navidrome/Subsonic 的根地址，默认端口通常是 4533，不要带 /rest"
-    },
-    {
-      "name": "s_network_hint_guobeng",
-      "value": "真机填电脑的局域网 IP 和端口，例如 http://your-server:8000"
-    },
-    {
-      "name": "s_ip_protocol",
-      "value": "IP 协议"
-    },
-    {
-      "name": "s_ip_both",
-      "value": "两者都要"
-    },
-    {
-      "name": "s_ipv4",
-      "value": "IPv4"
-    },
-    {
-      "name": "s_ipv6",
-      "value": "IPv6"
-    },
-    {
-      "name": "s_ip_protocol_desc",
-      "value": "解析服务器域名时优先使用的地址族；「两者都要」会在设备有可用 IPv6 时优先使用 IPv6。"
-    },
-    {
-      "name": "s_domain_resolution",
-      "value": "域名解析"
-    },
-    {
-      "name": "s_dns_ali",
-      "value": "阿里 DNS"
-    },
-    {
-      "name": "s_dns_tencent",
-      "value": "腾讯 DNS"
-    },
-    {
-      "name": "s_doh_endpoint",
-      "value": "DoH 地址"
-    },
-    {
-      "name": "s_fallback_dns",
-      "value": "兜底 DNS 服务器"
-    },
-    {
-      "name": "s_dns_desc",
-      "value": "系统 DNS 解析失败时，先用 DoH 地址查询服务器 IP，再通过这些 DNS 兜底访问；多个地址用逗号分隔。"
-    },
-    {
-      "name": "s_network_saved",
-      "value": "网络设置已保存"
-    },
-    {
-      "name": "s_cover_color",
-      "value": "封面取色"
-    },
-    {
-      "name": "s_average_color",
-      "value": "平均色"
-    },
-    {
-      "name": "s_vivid_color",
-      "value": "鲜艳色"
-    },
-    {
-      "name": "s_average_color_desc",
-      "value": "整张封面的平均值，颜色更柔和"
-    },
-    {
-      "name": "s_vivid_color_desc",
-      "value": "提取封面最鲜明的颜色，底色更有辨识度"
-    },
-    {
-      "name": "s_cover_color_desc",
-      "value": "取色结果同时用于播放页背景与迷你播放条；浅色封面会自动改用浅色底与深色文字。"
-    },
-    {
-      "name": "s_this_project",
-      "value": "本项目"
-    },
-    {
-      "name": "s_license_body",
-      "value": "简音客户端以 MIT 许可证开源，你可以自由使用、修改和分发，但需要保留版权声明与许可声明。"
-    },
-    {
-      "name": "s_license_link_hint",
-      "value": "开源许可见「设置 → 开源协议」。"
+      "name": "s_account_readonly",
+      "value": "Navidrome/Subsonic 的账号资料由服务器维护，客户端只支持查看。"
     },
     {
       "name": "s_account_title",
       "value": "账户"
     },
     {
-      "name": "s_save_nickname",
-      "value": "保存昵称"
+      "name": "s_add_to_another_playlist",
+      "value": "添加到其他歌单"
     },
     {
-      "name": "s_nickname_placeholder",
-      "value": "显示在评论和账户卡片上"
+      "name": "s_add_to_playlist",
+      "value": "添加到歌单"
     },
     {
-      "name": "s_nickname_required",
-      "value": "昵称不能为空"
+      "name": "s_add_to_queue",
+      "value": "加入播放列表"
     },
     {
-      "name": "s_nickname_updated",
-      "value": "昵称已更新"
+      "name": "s_added_to_queue",
+      "value": "已加入播放列表"
     },
     {
-      "name": "s_change_avatar",
-      "value": "更换头像"
+      "name": "s_admin",
+      "value": "管理员"
     },
     {
-      "name": "s_uploading",
-      "value": "正在上传…"
+      "name": "s_album",
+      "value": "专辑"
     },
     {
-      "name": "s_avatar_updated",
-      "value": "头像已更新"
+      "name": "s_album_missing",
+      "value": "专辑不存在"
+    },
+    {
+      "name": "s_albums_by_this_artist_will_appear_here",
+      "value": "未找到专辑"
+    },
+    {
+      "name": "s_all_albums",
+      "value": "全部专辑"
+    },
+    {
+      "name": "s_already_have_an_account_sign_in",
+      "value": "已有账号？返回登录"
+    },
+    {
+      "name": "s_always_chinese",
+      "value": "始终使用中文"
+    },
+    {
+      "name": "s_always_dark",
+      "value": "始终使用暗色界面"
+    },
+    {
+      "name": "s_always_english",
+      "value": "始终使用英文"
+    },
+    {
+      "name": "s_always_light",
+      "value": "始终使用亮色界面"
+    },
+    {
+      "name": "s_appearance",
+      "value": "外观主题"
+    },
+    {
+      "name": "s_artist",
+      "value": "艺人"
+    },
+    {
+      "name": "s_artist_missing",
+      "value": "艺人不存在"
     },
     {
       "name": "s_avatar_failed",
       "value": "更换头像失败"
     },
     {
-      "name": "s_account_readonly",
-      "value": "Navidrome/Subsonic 的账号资料由服务器维护，客户端只支持查看。"
+      "name": "s_avatar_updated",
+      "value": "头像已更新"
+    },
+    {
+      "name": "s_average_color",
+      "value": "平均色"
+    },
+    {
+      "name": "s_average_color_desc",
+      "value": "整张封面的平均值，颜色更柔和"
+    },
+    {
+      "name": "s_browse_only_guest_mode",
+      "value": "仅浏览（游客模式）"
+    },
+    {
+      "name": "s_cancel",
+      "value": "取消"
+    },
+    {
+      "name": "s_change_avatar",
+      "value": "更换头像"
     },
     {
       "name": "s_change_password",
@@ -1093,8 +337,116 @@
       "value": "输入原密码后设置新密码"
     },
     {
-      "name": "s_old_password",
-      "value": "原密码"
+      "name": "s_chinese",
+      "value": "中文"
+    },
+    {
+      "name": "s_choose_a_playlist",
+      "value": "选择目标歌单"
+    },
+    {
+      "name": "s_choose_a_username",
+      "value": "设置一个用户名"
+    },
+    {
+      "name": "s_close",
+      "value": "关闭"
+    },
+    {
+      "name": "s_collaborations_by_this_artist_will_appear_here",
+      "value": "未找到歌曲"
+    },
+    {
+      "name": "s_collapse",
+      "value": "收起"
+    },
+    {
+      "name": "s_comment_posted",
+      "value": "评论已发布"
+    },
+    {
+      "name": "s_comments",
+      "value": "评论"
+    },
+    {
+      "name": "s_compilation",
+      "value": "合辑"
+    },
+    {
+      "name": "s_confirm_new_password",
+      "value": "确认新密码"
+    },
+    {
+      "name": "s_confirm_new_password_placeholder",
+      "value": "再输入一次新密码"
+    },
+    {
+      "name": "s_cover_color",
+      "value": "封面取色"
+    },
+    {
+      "name": "s_cover_color_desc",
+      "value": "取色结果同时用于播放页背景与迷你播放条；浅色封面会自动改用浅色底与深色文字。"
+    },
+    {
+      "name": "s_create",
+      "value": "创建"
+    },
+    {
+      "name": "s_create_account",
+      "value": "创建账户"
+    },
+    {
+      "name": "s_dark",
+      "value": "深色"
+    },
+    {
+      "name": "s_delete",
+      "value": "删除"
+    },
+    {
+      "name": "s_delete_playlist",
+      "value": "删除歌单"
+    },
+    {
+      "name": "s_deselect_all",
+      "value": "取消全选"
+    },
+    {
+      "name": "s_dns_ali",
+      "value": "阿里 DNS"
+    },
+    {
+      "name": "s_dns_desc",
+      "value": "系统 DNS 解析失败时，先用 DoH 地址查询服务器 IP，再通过这些 DNS 兜底访问；多个地址用逗号分隔。"
+    },
+    {
+      "name": "s_dns_tencent",
+      "value": "腾讯 DNS"
+    },
+    {
+      "name": "s_doh_endpoint",
+      "value": "DoH 地址"
+    },
+    {
+      "name": "s_domain_resolution",
+      "value": "域名解析"
+    },
+    {
+      "name": "s_done",
+      "value": "完成"
+    },
+    {
+      "name": "s_duration",
+      "value": "时长"
+    },
+    {
+      "name": "s_english",
+      "value": "English"
+    },
+    {
+      "name": "s_enter_a_song_album_or_artist",
+      "value": "输入歌名、专辑名或艺人名"
     },
     {
       "name": "s_enter_current_password",
@@ -1103,6 +455,230 @@
     {
       "name": "s_enter_old_password",
       "value": "请输入原密码"
+    },
+    {
+      "name": "s_enter_password",
+      "value": "输入密码"
+    },
+    {
+      "name": "s_enter_server",
+      "value": "请填写服务器地址"
+    },
+    {
+      "name": "s_enter_server_in_settings",
+      "value": "请先在「设置 → 网络设置」中填写服务器地址"
+    },
+    {
+      "name": "s_failed_to_add_to_playlist",
+      "value": "加入歌单失败"
+    },
+    {
+      "name": "s_failed_to_connect_in_guest_mode",
+      "value": "游客模式连接失败"
+    },
+    {
+      "name": "s_failed_to_create_playlist",
+      "value": "创建歌单失败"
+    },
+    {
+      "name": "s_failed_to_delete_playlist",
+      "value": "删除歌单失败"
+    },
+    {
+      "name": "s_failed_to_load",
+      "value": "加载失败"
+    },
+    {
+      "name": "s_failed_to_load_comments",
+      "value": "评论加载失败"
+    },
+    {
+      "name": "s_failed_to_load_lyrics",
+      "value": "歌词加载失败"
+    },
+    {
+      "name": "s_failed_to_load_playlists",
+      "value": "加载歌单失败"
+    },
+    {
+      "name": "s_failed_to_load_songs",
+      "value": "加载歌曲失败"
+    },
+    {
+      "name": "s_failed_to_remove_from_playlist",
+      "value": "移出歌单失败"
+    },
+    {
+      "name": "s_failed_to_save_playlist_order",
+      "value": "保存歌单顺序失败"
+    },
+    {
+      "name": "s_failed_to_save_track_order",
+      "value": "保存歌曲顺序失败"
+    },
+    {
+      "name": "s_failed_to_send_comment",
+      "value": "评论发送失败"
+    },
+    {
+      "name": "s_fallback_dns",
+      "value": "兜底 DNS 服务器"
+    },
+    {
+      "name": "s_follow_system",
+      "value": "跟随系统"
+    },
+    {
+      "name": "s_follow_system_dark",
+      "value": "随手机的深色模式自动切换"
+    },
+    {
+      "name": "s_for_you",
+      "value": "为你推荐"
+    },
+    {
+      "name": "s_guobeng_backend",
+      "value": "GuoBeng 后端"
+    },
+    {
+      "name": "s_home",
+      "value": "首页"
+    },
+    {
+      "name": "s_ip_both",
+      "value": "两者都要"
+    },
+    {
+      "name": "s_ip_protocol",
+      "value": "IP 协议"
+    },
+    {
+      "name": "s_ip_protocol_desc",
+      "value": "解析服务器域名时优先使用的地址族；「两者都要」会在设备有可用 IPv6 时优先使用 IPv6。"
+    },
+    {
+      "name": "s_ipv4",
+      "value": "IPv4"
+    },
+    {
+      "name": "s_ipv6",
+      "value": "IPv6"
+    },
+    {
+      "name": "s_jianyin",
+      "value": "简音"
+    },
+    {
+      "name": "s_jianyin_client",
+      "value": "简音客户端"
+    },
+    {
+      "name": "s_just_now",
+      "value": "刚刚"
+    },
+    {
+      "name": "s_language",
+      "value": "语言"
+    },
+    {
+      "name": "s_library",
+      "value": "曲库"
+    },
+    {
+      "name": "s_license_body",
+      "value": "简音客户端以 MIT 许可证开源，你可以自由使用、修改和分发，但需要保留版权声明与许可声明。"
+    },
+    {
+      "name": "s_license_link_hint",
+      "value": "开源许可见「设置 → 开源协议」。"
+    },
+    {
+      "name": "s_licenses",
+      "value": "开源协议"
+    },
+    {
+      "name": "s_licenses_desc",
+      "value": "开源项目与许可信息"
+    },
+    {
+      "name": "s_light",
+      "value": "浅色"
+    },
+    {
+      "name": "s_listen",
+      "value": "听"
+    },
+    {
+      "name": "s_listener",
+      "value": "听众"
+    },
+    {
+      "name": "s_loading",
+      "value": "加载中…"
+    },
+    {
+      "name": "s_login_record_deleted",
+      "value": "已删除该登录记录"
+    },
+    {
+      "name": "s_long_press_a_song_in_the_library_to_add_it",
+      "value": "在曲库中长按歌曲即可加入歌单"
+    },
+    {
+      "name": "s_long_press_a_song_to_reorder",
+      "value": "长按歌曲可拖动排序"
+    },
+    {
+      "name": "s_long_press_to_reorder",
+      "value": "长按可排序"
+    },
+    {
+      "name": "s_lyrics",
+      "value": "歌词"
+    },
+    {
+      "name": "s_media_expired",
+      "value": "媒体 ID 已失效，请刷新列表"
+    },
+    {
+      "name": "s_mini_album",
+      "value": "迷你专辑"
+    },
+    {
+      "name": "s_more",
+      "value": "更多"
+    },
+    {
+      "name": "s_my_stats",
+      "value": "我的数据"
+    },
+    {
+      "name": "s_name_your_playlist",
+      "value": "给歌单起个名字"
+    },
+    {
+      "name": "s_network_error",
+      "value": "网络错误"
+    },
+    {
+      "name": "s_network_hint_guobeng",
+      "value": "真机填电脑的局域网 IP 和端口，例如 http://your-server:8000"
+    },
+    {
+      "name": "s_network_hint_subsonic",
+      "value": "填 Navidrome/Subsonic 的根地址，默认端口通常是 4533，不要带 /rest"
+    },
+    {
+      "name": "s_network_locked",
+      "value": "已登录状态下不能切换服务类型，修改服务器地址后需要重新登录。"
+    },
+    {
+      "name": "s_network_saved",
+      "value": "网络设置已保存"
+    },
+    {
+      "name": "s_network_settings",
+      "value": "网络设置"
     },
     {
       "name": "s_new_password",
@@ -1117,12 +693,148 @@
       "value": "新密码至少 8 位"
     },
     {
-      "name": "s_confirm_new_password",
-      "value": "确认新密码"
+      "name": "s_new_playlist",
+      "value": "新建歌单"
     },
     {
-      "name": "s_confirm_new_password_placeholder",
-      "value": "再输入一次新密码"
+      "name": "s_next",
+      "value": "下一首"
+    },
+    {
+      "name": "s_nickname",
+      "value": "昵称"
+    },
+    {
+      "name": "s_nickname_placeholder",
+      "value": "显示在评论和账户卡片上"
+    },
+    {
+      "name": "s_nickname_required",
+      "value": "昵称不能为空"
+    },
+    {
+      "name": "s_nickname_updated",
+      "value": "昵称已更新"
+    },
+    {
+      "name": "s_no_access_token",
+      "value": "服务器未返回登录令牌"
+    },
+    {
+      "name": "s_no_account_create_one",
+      "value": "没有账号？创建一个"
+    },
+    {
+      "name": "s_no_albums_in_the_library",
+      "value": "曲库还没有专辑"
+    },
+    {
+      "name": "s_no_comments",
+      "value": "该服务不支持评论"
+    },
+    {
+      "name": "s_no_comments_yet",
+      "value": "还没有评论"
+    },
+    {
+      "name": "s_no_genre",
+      "value": "未标记曲风"
+    },
+    {
+      "name": "s_no_lyrics",
+      "value": "暂无歌词"
+    },
+    {
+      "name": "s_no_other_playlists_create_one_on_the_playlists_p",
+      "value": "没有其他歌单，请先在歌单页创建。"
+    },
+    {
+      "name": "s_no_playlist_sort",
+      "value": "该服务不支持歌单排序"
+    },
+    {
+      "name": "s_no_playlists_yet",
+      "value": "还没有歌单"
+    },
+    {
+      "name": "s_no_public_albums_yet",
+      "value": "还没有公开专辑"
+    },
+    {
+      "name": "s_no_register",
+      "value": "该服务不支持注册"
+    },
+    {
+      "name": "s_no_register_token",
+      "value": "服务器未返回注册令牌"
+    },
+    {
+      "name": "s_no_songs",
+      "value": "暂无歌曲"
+    },
+    {
+      "name": "s_no_songs_found",
+      "value": "没有找到歌曲"
+    },
+    {
+      "name": "s_no_songs_in_the_library",
+      "value": "曲库还没有歌曲"
+    },
+    {
+      "name": "s_no_track_sort",
+      "value": "该服务不支持歌单内排序"
+    },
+    {
+      "name": "s_no_tracks_yet",
+      "value": "暂无参与歌曲"
+    },
+    {
+      "name": "s_non_json",
+      "value": "服务器返回了非 JSON 响应"
+    },
+    {
+      "name": "s_non_subsonic",
+      "value": "服务器返回了非 Subsonic 响应"
+    },
+    {
+      "name": "s_not_subsonic",
+      "value": "当前不是 Navidrome/Subsonic 服务"
+    },
+    {
+      "name": "s_old_password",
+      "value": "原密码"
+    },
+    {
+      "name": "s_open_github",
+      "value": "打开 GitHub"
+    },
+    {
+      "name": "s_open_source_backends",
+      "value": "开源后端"
+    },
+    {
+      "name": "s_open_source_projects",
+      "value": "开源项目"
+    },
+    {
+      "name": "s_optional",
+      "value": "可留空"
+    },
+    {
+      "name": "s_our_philosophy_is_to_make_the_experience_feel_cl",
+      "value": "简音希望把自托管音乐库的使用体验做得像日常流媒体一样顺手：打开就能看到封面、推荐、专辑和艺人，播放、队列、歌词、搜索、歌单都在熟悉的位置。界面克制、动画流畅、信息层级清楚；音乐数据留在自己的服务器上，不绑定云账号，也不锁定单一后端。GuoBeng 与 Navidrome/Subsonic 都可以接入，未开放登录的服务器也可以用游客模式直接浏览。"
+    },
+    {
+      "name": "s_password",
+      "value": "密码"
+    },
+    {
+      "name": "s_password_changed",
+      "value": "密码已修改，请重新登录"
+    },
+    {
+      "name": "s_password_changed_relogin",
+      "value": "修改成功后所有设备都需要重新登录。"
     },
     {
       "name": "s_password_mismatch",
@@ -1133,36 +845,804 @@
       "value": "新密码不能与原密码相同"
     },
     {
-      "name": "s_password_changed_relogin",
-      "value": "修改成功后所有设备都需要重新登录。"
+      "name": "s_pause",
+      "value": "暂停"
     },
     {
-      "name": "s_password_changed",
-      "value": "密码已修改，请重新登录"
+      "name": "s_play",
+      "value": "播放"
     },
     {
-      "name": "s_my_stats",
-      "value": "我的数据"
+      "name": "s_play_all",
+      "value": "播放全部"
     },
     {
-      "name": "s_uploaded_songs",
-      "value": "已上传歌曲"
+      "name": "s_play_in_order",
+      "value": "顺序播放"
+    },
+    {
+      "name": "s_playback_settings",
+      "value": "播放设置"
+    },
+    {
+      "name": "s_playback_settings_desc",
+      "value": "播放页与小窗的封面取色"
+    },
+    {
+      "name": "s_playback_speed",
+      "value": "播放速度"
+    },
+    {
+      "name": "s_player_error",
+      "value": "播放器进入错误状态"
+    },
+    {
+      "name": "s_playlist",
+      "value": "歌单"
+    },
+    {
+      "name": "s_playlist_actions",
+      "value": "歌单操作"
+    },
+    {
+      "name": "s_playlist_missing",
+      "value": "歌单不存在"
+    },
+    {
+      "name": "s_playlist_name",
+      "value": "歌单名称"
+    },
+    {
+      "name": "s_playlist_name_cannot_be_empty",
+      "value": "歌单名称不能为空"
     },
     {
       "name": "s_playlist_tracks",
       "value": "歌单内歌曲"
     },
     {
+      "name": "s_please_sign_in",
+      "value": "请先登录"
+    },
+    {
+      "name": "s_popular_albums",
+      "value": "热门专辑"
+    },
+    {
+      "name": "s_previous",
+      "value": "上一首"
+    },
+    {
+      "name": "s_profile",
+      "value": "我的"
+    },
+    {
+      "name": "s_queue",
+      "value": "播放列表"
+    },
+    {
+      "name": "s_queue_2",
+      "value": "列表"
+    },
+    {
+      "name": "s_quick_fill",
+      "value": "快捷填充"
+    },
+    {
+      "name": "s_recently_added",
+      "value": "最近上架"
+    },
+    {
+      "name": "s_register_and_sign_in",
+      "value": "注册并登录"
+    },
+    {
+      "name": "s_register_to_sync_playlists_and_favorites",
+      "value": "注册后即可同步歌单与收藏。"
+    },
+    {
+      "name": "s_registration_failed",
+      "value": "注册失败"
+    },
+    {
+      "name": "s_remove_from_playlist",
+      "value": "移出歌单"
+    },
+    {
+      "name": "s_remove_from_this_playlist",
+      "value": "从该歌单移出"
+    },
+    {
+      "name": "s_rename_failed",
+      "value": "重命名失败"
+    },
+    {
+      "name": "s_rename_playlist",
+      "value": "重命名歌单"
+    },
+    {
+      "name": "s_repeat_all",
+      "value": "列表循环"
+    },
+    {
+      "name": "s_repeat_one",
+      "value": "单曲循环"
+    },
+    {
+      "name": "s_request_failed",
+      "value": "请求失败"
+    },
+    {
+      "name": "s_retry",
+      "value": "重试"
+    },
+    {
+      "name": "s_save",
+      "value": "保存"
+    },
+    {
+      "name": "s_save_nickname",
+      "value": "保存昵称"
+    },
+    {
+      "name": "s_say_something",
+      "value": "说点什么…"
+    },
+    {
+      "name": "s_search",
+      "value": "搜索"
+    },
+    {
+      "name": "s_search_failed",
+      "value": "搜索失败"
+    },
+    {
+      "name": "s_search_songs_albums",
+      "value": "搜索歌曲、专辑"
+    },
+    {
+      "name": "s_search_your_library",
+      "value": "搜索你的音乐库"
+    },
+    {
+      "name": "s_select_all",
+      "value": "全选"
+    },
+    {
+      "name": "s_select_songs",
+      "value": "选择歌曲"
+    },
+    {
+      "name": "s_server_account_and_tokens_are_stored_on_this_dev",
+      "value": "服务器、账号与登录令牌都保存在本机，可随时切换。"
+    },
+    {
+      "name": "s_server_address",
+      "value": "服务器地址"
+    },
+    {
+      "name": "s_service_type",
+      "value": "服务类型"
+    },
+    {
+      "name": "s_session_expired",
+      "value": "登录已过期，请重新登录"
+    },
+    {
+      "name": "s_settings",
+      "value": "设置"
+    },
+    {
       "name": "s_settings_desc_profile",
       "value": "网络、播放、主题、开源协议与关于"
+    },
+    {
+      "name": "s_settings_network_desc",
+      "value": "服务类型、服务器地址、IP 协议与兜底 DNS"
+    },
+    {
+      "name": "s_share_your_thoughts",
+      "value": "说说你听完这首歌的感受"
+    },
+    {
+      "name": "s_shuffle",
+      "value": "随机播放"
+    },
+    {
+      "name": "s_sign_in",
+      "value": "登录账户"
+    },
+    {
+      "name": "s_sign_in_2",
+      "value": "去登录"
+    },
+    {
+      "name": "s_sign_in_3",
+      "value": "登录"
+    },
+    {
+      "name": "s_sign_in_failed",
+      "value": "登录失败"
     },
     {
       "name": "s_sign_in_sync_desc",
       "value": "登录后即可同步你的歌单与收藏。"
     },
     {
-      "name": "s_enter_server_in_settings",
-      "value": "请先在「设置 → 网络设置」中填写服务器地址"
+      "name": "s_sign_in_to_comment",
+      "value": "登录后才能发表评论"
+    },
+    {
+      "name": "s_sign_in_to_comment_2",
+      "value": "登录后可以发表评论"
+    },
+    {
+      "name": "s_sign_in_to_sync_favorites_and_playlist_order",
+      "value": "登录账号后同步收藏列表与歌单顺序。"
+    },
+    {
+      "name": "s_sign_in_to_sync_playlists_and_favorites",
+      "value": "登录后同步歌单与收藏"
+    },
+    {
+      "name": "s_sign_in_to_view_your_playlists",
+      "value": "登录后查看\n你的歌单"
+    },
+    {
+      "name": "s_sign_out",
+      "value": "退出登录"
+    },
+    {
+      "name": "s_sign_out_before_switching",
+      "value": "请先在账户页退出登录，再切换服务类型"
+    },
+    {
+      "name": "s_single",
+      "value": "单曲"
+    },
+    {
+      "name": "s_songs",
+      "value": "歌曲"
+    },
+    {
+      "name": "s_soundtrack",
+      "value": "原声"
+    },
+    {
+      "name": "s_subsonic_failed",
+      "value": "Subsonic 请求失败"
+    },
+    {
+      "name": "s_super_admin",
+      "value": "超级管理员"
+    },
+    {
+      "name": "s_swipe_left_or_right_for_lyrics",
+      "value": "左右滑动查看歌词"
+    },
+    {
+      "name": "s_system_language",
+      "value": "随系统语言自动切换"
+    },
+    {
+      "name": "s_tap_in_the_top_right_to_create_your_first_playli",
+      "value": "点击右上角加号创建你的第一个歌单"
+    },
+    {
+      "name": "s_tap_songs_to_select",
+      "value": "点击歌曲进行选择"
+    },
+    {
+      "name": "s_the_playlist_will_be_deleted_the_songs_stay_in_y",
+      "value": "歌单会被删除，歌曲本身不会从音乐库移除。"
+    },
+    {
+      "name": "s_theme_settings",
+      "value": "主题设置"
+    },
+    {
+      "name": "s_theme_settings_desc",
+      "value": "深浅色外观与界面语言"
+    },
+    {
+      "name": "s_they_will_appear_after_the_admin_adds_them",
+      "value": "未找到歌曲"
+    },
+    {
+      "name": "s_they_will_appear_after_the_admin_adds_them_2",
+      "value": "未找到专辑"
+    },
+    {
+      "name": "s_this_album_has_no_songs",
+      "value": "专辑还没有歌曲"
+    },
+    {
+      "name": "s_this_playlist_has_no_songs",
+      "value": "这个歌单还没有歌曲"
+    },
+    {
+      "name": "s_this_project",
+      "value": "本项目"
+    },
+    {
+      "name": "s_this_track_has_no_lrc_lyrics",
+      "value": "未找到歌词"
+    },
+    {
+      "name": "s_tracks",
+      "value": "曲目"
+    },
+    {
+      "name": "s_try_another_keyword",
+      "value": "换一个关键词试试"
+    },
+    {
+      "name": "s_unknown_album",
+      "value": "未知专辑"
+    },
+    {
+      "name": "s_unknown_artist",
+      "value": "未知艺人"
+    },
+    {
+      "name": "s_unknown_year",
+      "value": "未知年份"
+    },
+    {
+      "name": "s_upload_audio_in_the_admin_panel_to_play",
+      "value": "未找到可播放歌曲"
+    },
+    {
+      "name": "s_uploaded_songs",
+      "value": "已上传歌曲"
+    },
+    {
+      "name": "s_uploading",
+      "value": "正在上传…"
+    },
+    {
+      "name": "s_user",
+      "value": "普通用户"
+    },
+    {
+      "name": "s_username",
+      "value": "用户名"
+    },
+    {
+      "name": "s_version_1_1_3",
+      "value": "版本 1.1.3"
+    },
+    {
+      "name": "s_version_server_and_client_information",
+      "value": "版本、服务器与客户端信息"
+    },
+    {
+      "name": "s_view_album",
+      "value": "查看专辑"
+    },
+    {
+      "name": "s_view_more_comments",
+      "value": "查看更多评论"
+    },
+    {
+      "name": "s_vivid_color",
+      "value": "鲜艳色"
+    },
+    {
+      "name": "s_vivid_color_desc",
+      "value": "提取封面最鲜明的颜色，底色更有辨识度"
+    },
+    {
+      "name": "s_x_1",
+      "value": "ArkUI-X 跨平台框架"
+    },
+    {
+      "name": "s_x_10",
+      "value": "下一步"
+    },
+    {
+      "name": "s_x_100",
+      "value": "隐私协议内容待补充"
+    },
+    {
+      "name": "s_x_101",
+      "value": "音频会复制到应用自己的目录并直接播放，不依赖网络与账号。"
+    },
+    {
+      "name": "s_x_102",
+      "value": "音频缓存"
+    },
+    {
+      "name": "s_x_11",
+      "value": "专辑详情"
+    },
+    {
+      "name": "s_x_12",
+      "value": "以上项目仅作为平台、协议或测试工具被引用，其著作权归各自作者所有，并分别适用其仓库中声明的开源许可证。Navidrome 与本项目无隶属关系；接入 Subsonic/OpenSubsonic 兼容服务端仅表示协议兼容，不代表对相关商标或作品的认领。"
+    },
+    {
+      "name": "s_x_13",
+      "value": "以下变量由当前协议声明并只保存在它自己的配置中。"
+    },
+    {
+      "name": "s_x_14",
+      "value": "保存头像失败"
+    },
+    {
+      "name": "s_x_15",
+      "value": "保存昵称失败"
+    },
+    {
+      "name": "s_x_16",
+      "value": "修改密码失败"
+    },
+    {
+      "name": "s_x_17",
+      "value": "先选择要连接的服务类型；如果该协议声明了连接变量，下一步再填写。"
+    },
+    {
+      "name": "s_x_18",
+      "value": "切换协议后，原来的协议配置与登录状态仍保存在它自己的命名空间中，切回时会恢复。"
+    },
+    {
+      "name": "s_x_19",
+      "value": "创建歌单"
+    },
+    {
+      "name": "s_x_2",
+      "value": "Copyright © 2026 简音 / JianYin contributors\n\n本软件及其源代码依据 MIT 许可证发布。任何分发、修改或再发布均须保留上述版权声明及本许可声明；软件按“原样”提供，不附带任何明示或暗示的担保。"
+    },
+    {
+      "name": "s_x_20",
+      "value": "删除本地歌曲"
+    },
+    {
+      "name": "s_x_21",
+      "value": "去「概览」导入设备上的音频文件"
+    },
+    {
+      "name": "s_x_22",
+      "value": "同一时间只能启用一个协议。切换并重新载入后会销毁当前页面、播放状态与缓存；协议自己的变量与选项在设置首页的专属入口中维护。"
+    },
+    {
+      "name": "s_x_23",
+      "value": "同意并进入"
+    },
+    {
+      "name": "s_x_24",
+      "value": "同时删除应用内的音频副本"
+    },
+    {
+      "name": "s_x_25",
+      "value": "图片不能超过 10 MB"
+    },
+    {
+      "name": "s_x_26",
+      "value": "多选"
+    },
+    {
+      "name": "s_x_27",
+      "value": "头像上传"
+    },
+    {
+      "name": "s_x_28",
+      "value": "导入失败"
+    },
+    {
+      "name": "s_x_29",
+      "value": "导入本地音乐"
+    },
+    {
+      "name": "s_x_3",
+      "value": "GuoBeng 设置"
+    },
+    {
+      "name": "s_x_30",
+      "value": "导入设备上的音频文件，无需服务器与账号"
+    },
+    {
+      "name": "s_x_31",
+      "value": "封面缓存"
+    },
+    {
+      "name": "s_x_32",
+      "value": "已加载过的封面"
+    },
+    {
+      "name": "s_x_33",
+      "value": "已听过的歌曲"
+    },
+    {
+      "name": "s_x_34",
+      "value": "已听过的歌曲与已加载过的封面缓存"
+    },
+    {
+      "name": "s_x_35",
+      "value": "已清空本地音乐库"
+    },
+    {
+      "name": "s_x_36",
+      "value": "应用并重新载入"
+    },
+    {
+      "name": "s_x_37",
+      "value": "开源项目与引用"
+    },
+    {
+      "name": "s_x_38",
+      "value": "当前使用"
+    },
+    {
+      "name": "s_x_39",
+      "value": "当前协议不存在"
+    },
+    {
+      "name": "s_x_4",
+      "value": "Hamock 测试辅助库"
+    },
+    {
+      "name": "s_x_40",
+      "value": "当前服务不支持上传头像"
+    },
+    {
+      "name": "s_x_41",
+      "value": "当前服务不支持修改头像"
+    },
+    {
+      "name": "s_x_42",
+      "value": "当前服务不支持修改密码"
+    },
+    {
+      "name": "s_x_43",
+      "value": "当前服务不支持修改昵称"
+    },
+    {
+      "name": "s_x_44",
+      "value": "当前服务不支持歌单"
+    },
+    {
+      "name": "s_x_45",
+      "value": "当前服务不支持注册"
+    },
+    {
+      "name": "s_x_46",
+      "value": "当前服务协议的专属设置"
+    },
+    {
+      "name": "s_x_47",
+      "value": "当前服务协议的账号资料由服务器维护，客户端只支持查看。"
+    },
+    {
+      "name": "s_x_48",
+      "value": "我已阅读并同意《隐私协议》"
+    },
+    {
+      "name": "s_x_49",
+      "value": "播放器初始化失败："
+    },
+    {
+      "name": "s_x_5",
+      "value": "Hypium 测试框架"
+    },
+    {
+      "name": "s_x_50",
+      "value": "播放失败："
+    },
+    {
+      "name": "s_x_51",
+      "value": "播放过的歌曲与加载成功的封面会自动缓存在本机，下次播放或打开播放器时直接使用缓存，不再重复请求网络。清理后不会删除账号与设置。"
+    },
+    {
+      "name": "s_x_52",
+      "value": "无法打开文件选择器"
+    },
+    {
+      "name": "s_x_53",
+      "value": "无法读取图片"
+    },
+    {
+      "name": "s_x_54",
+      "value": "最近导入"
+    },
+    {
+      "name": "s_x_55",
+      "value": "服务协议"
+    },
+    {
+      "name": "s_x_56",
+      "value": "服务器已关闭游客访问，请登录"
+    },
+    {
+      "name": "s_x_57",
+      "value": "服务器未返回头像地址"
+    },
+    {
+      "name": "s_x_58",
+      "value": "服务器未返回媒体链接"
+    },
+    {
+      "name": "s_x_59",
+      "value": "服务器未返回用户信息"
+    },
+    {
+      "name": "s_x_6",
+      "value": "IP 协议与兜底 DNS"
+    },
+    {
+      "name": "s_x_60",
+      "value": "未知歌手"
+    },
+    {
+      "name": "s_x_61",
+      "value": "未知歌曲"
+    },
+    {
+      "name": "s_x_62",
+      "value": "未知的服务协议"
+    },
+    {
+      "name": "s_x_63",
+      "value": "未选择音频文件"
+    },
+    {
+      "name": "s_x_64",
+      "value": "本地曲库"
+    },
+    {
+      "name": "s_x_65",
+      "value": "本地音乐"
+    },
+    {
+      "name": "s_x_66",
+      "value": "本地音乐库尚未初始化"
+    },
+    {
+      "name": "s_x_67",
+      "value": "本地音乐设置"
+    },
+    {
+      "name": "s_x_68",
+      "value": "概览"
+    },
+    {
+      "name": "s_x_69",
+      "value": "歌单写入"
+    },
+    {
+      "name": "s_x_7",
+      "value": "Navidrome / Subsonic 兼容服务"
+    },
+    {
+      "name": "s_x_70",
+      "value": "歌单排序"
+    },
+    {
+      "name": "s_x_71",
+      "value": "注册"
+    },
+    {
+      "name": "s_x_72",
+      "value": "清理缓存"
+    },
+    {
+      "name": "s_x_73",
+      "value": "清理缓存失败"
+    },
+    {
+      "name": "s_x_74",
+      "value": "清空"
+    },
+    {
+      "name": "s_x_75",
+      "value": "清除全部本地音乐"
+    },
+    {
+      "name": "s_x_76",
+      "value": "游客访问失败"
+    },
+    {
+      "name": "s_x_77",
+      "value": "版权声明"
+    },
+    {
+      "name": "s_x_78",
+      "value": "第三方组件说明"
+    },
+    {
+      "name": "s_x_79",
+      "value": "简音自有服务端，支持评论、歌单与账户资料"
+    },
+    {
+      "name": "s_x_8",
+      "value": "Navidrome 设置"
+    },
+    {
+      "name": "s_x_80",
+      "value": "缓存已清理"
+    },
+    {
+      "name": "s_x_81",
+      "value": "缓存管理"
+    },
+    {
+      "name": "s_x_82",
+      "value": "艺人详情"
+    },
+    {
+      "name": "s_x_83",
+      "value": "获取媒体链接失败"
+    },
+    {
+      "name": "s_x_84",
+      "value": "解析"
+    },
+    {
+      "name": "s_x_85",
+      "value": "设备存储"
+    },
+    {
+      "name": "s_x_86",
+      "value": "该协议未声明歌单能力"
+    },
+    {
+      "name": "s_x_87",
+      "value": "请先登录 Navidrome/Subsonic 服务"
+    },
+    {
+      "name": "s_x_88",
+      "value": "请先选择服务协议"
+    },
+    {
+      "name": "s_x_89",
+      "value": "请选择服务协议"
+    },
+    {
+      "name": "s_x_9",
+      "value": "一键清除全部本地音乐"
+    },
+    {
+      "name": "s_x_90",
+      "value": "请阅读并同意以下协议后进入应用。"
+    },
+    {
+      "name": "s_x_91",
+      "value": "账号资料修改"
+    },
+    {
+      "name": "s_x_92",
+      "value": "输入新密码"
+    },
+    {
+      "name": "s_x_93",
+      "value": "还没有本地歌曲"
+    },
+    {
+      "name": "s_x_94",
+      "value": "连接变量"
+    },
+    {
+      "name": "s_x_95",
+      "value": "连接设置"
+    },
+    {
+      "name": "s_x_96",
+      "value": "选择服务协议"
+    },
+    {
+      "name": "s_x_97",
+      "value": "配置已保存，正在重新载入"
+    },
+    {
+      "name": "s_x_98",
+      "value": "配置未变化"
+    },
+    {
+      "name": "s_x_99",
+      "value": "隐私协议"
+    },
+    {
+      "name": "s_your_account",
+      "value": "你的账号"
     }
   ]
 }

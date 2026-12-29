@@ -47,7 +47,7 @@ export const DarkInk: InkPalette = new InkPalette(
 
 export const LightInk: InkPalette = new InkPalette(
   false,
-  '#FFF5F4F0', '#FFEAE9E4', '#FF14161B', '#FF3E424B', '#FF727783',
+  '#FFFFFFFF', '#FFF5F5F5', '#FF14161B', '#FF3E424B', '#FF727783',
   '#FF2F4E78', '#FFF7F9FF', '#1A000000', '#0F000000', '#1F000000', '#FFB3261E',
 );
 

@@ -4,6 +4,7 @@ import {
 } from './Models';
 import { User } from './Session';
 import { ProviderCapabilities, ProviderKind } from './ProviderTypes';
+import { MediaLink } from './MediaLink';
 
 /** 一套音乐服务需要提供的能力；页面只依赖这个接口，不关心具体协议。 */
 export interface MusicProvider {
@@ -19,6 +20,10 @@ export interface MusicProvider {
   lyrics(trackId: number): Promise<string>;
   comments(trackId: number, page: number, pageSize: number): Promise<CommentsPage>;
   postComment(trackId: number, content: string): Promise<void>;
+
+  /** 协议自己决定封面/音频的最终地址（直链或短期签名链接）。 */
+  resolveImageUrl(path: string): Promise<MediaLink>;
+  resolveAudioUrl(trackId: number, directUrl: string): Promise<MediaLink>;
 
   playlists(): Promise<Playlist[]>;
   playlistDetail(playlistId: number): Promise<PlaylistDetail>;

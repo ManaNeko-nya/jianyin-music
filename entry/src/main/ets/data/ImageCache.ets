@@ -1,4 +1,5 @@
 import { http } from '@kit.NetworkKit';
+import { fileIo } from '@kit.CoreFileKit';
 import { image } from '@kit.ImageKit';
 import { AppDns } from './AppDns';
 import { Session } from './Session';
@@ -21,58 +22,132 @@ class ImageCacheStore {
   private order: string[] = [];
   private pending: Map<string, Promise<image.PixelMap | null>> = new Map<string, Promise<image.PixelMap | null>>();
 
-  /** 按封面路径加载：优先内存 → 磁盘缓存 → 网络，网络结果落盘。 */
-  loadCover(path: string): Promise<image.PixelMap | null> {
+  /**
+   * 按封面路径加载。
+   * allowCache 由组件声明，且必须同时满足协议声明的 MediaLink.cacheable：
+   * 允许时走 内存 → 磁盘 → 网络 并落盘；不允许时只读源地址，不占用内存与磁盘缓存。
+   */
+  loadCover(path: string, allowCache: boolean = true): Promise<image.PixelMap | null> {
     if (path.length === 0) {
       return Promise.resolve(null);
     }
+    return this.resolveCover(path, allowCache);
+  }
+
+  private async resolveCover(path: string, allowCache: boolean): Promise<image.PixelMap | null> {
+    const link = await MediaLinks.imageLink(path);
+    if (link.url.length === 0) {
+      return null;
+    }
+    const cacheable = allowCache && link.cacheable;
     const key = MediaCache.artworkKey(path);
     const memKey = `cover:${key}`;
-    const hit = this.entries.get(memKey);
-    if (hit !== undefined) {
-      this.touch(memKey);
-      return Promise.resolve(hit);
+    if (cacheable) {
+      const hit = this.entries.get(memKey);
+      if (hit !== undefined) {
+        this.touch(memKey);
+        return hit;
+      }
     }
-    const running = this.pending.get(memKey);
+    const pendingKey = cacheable ? memKey : `nocache:${memKey}`;
+    const running = this.pending.get(pendingKey);
     if (running !== undefined) {
       return running;
     }
-    const task = this.fetchCover(path, key, memKey);
-    this.pending.set(memKey, task);
+    const task = this.fetchCover(link.url, key, memKey, pendingKey, cacheable);
+    this.pending.set(pendingKey, task);
     return task;
   }
 
-  private async fetchCover(path: string, key: string, memKey: string): Promise<image.PixelMap | null> {
+  /** 取色专用：直接异步解码到 side×side 小图，避免读取/循环整张 640×640 像素。 */
+  async loadSampleBytes(path: string, side: number, allowCache: boolean = true): Promise<Uint8Array | null> {
+    if (path.length === 0) {
+      return null;
+    }
     try {
-      const diskPath = MediaCache.artworkFile(key);
-      if (diskPath !== null) {
-        const cached = MediaCache.readBytes(diskPath);
-        if (cached !== null) {
-          const pixelMap = await decode(cached);
-          if (pixelMap !== null) {
-            this.put(memKey, pixelMap);
-            return pixelMap;
-          }
-        }
-      }
-      const url = await MediaLinks.imageUrl(path);
-      if (url.length === 0) {
+      const link = await MediaLinks.imageLink(path);
+      if (link.url.length === 0) {
         return null;
       }
-      const bytes = await this.download(url);
+      const key = MediaCache.artworkKey(path);
+      const bytes = await this.loadBytes(link.url, key, allowCache && link.cacheable);
       if (bytes === null) {
         return null;
       }
-      MediaCache.saveArtwork(key, bytes);
+      return await decodeSample(bytes, side);
+    } catch (err) {
+      return null;
+    }
+  }
+
+  private async loadBytes(url: string, key: string, cacheable: boolean): Promise<ArrayBuffer | null> {
+    if (cacheable) {
+      const diskPath = MediaCache.artworkFile(key);
+      if (diskPath !== null) {
+        const cached = await MediaCache.readBytesAsync(diskPath);
+        if (cached !== null) {
+          return cached;
+        }
+      }
+    }
+    // 媒体地址统一由当前协议解析；file:// 表示本地插件给出的沙箱文件，其余走 http 下载。
+    let bytes: ArrayBuffer | null = null;
+    if (url.startsWith('file://')) {
+      bytes = await this.readLocalFile(url.substring(7));
+    } else {
+      bytes = await this.download(url);
+    }
+    if (bytes === null) {
+      return null;
+    }
+    if (cacheable) {
+      await MediaCache.saveArtwork(key, bytes);
+    }
+    return bytes;
+  }
+
+  private async fetchCover(url: string, key: string, memKey: string,
+    pendingKey: string, cacheable: boolean): Promise<image.PixelMap | null> {
+    try {
+      const bytes = await this.loadBytes(url, key, cacheable);
+      if (bytes === null) {
+        return null;
+      }
       const pixelMap = await decode(bytes);
-      if (pixelMap !== null) {
+      if (pixelMap !== null && cacheable) {
         this.put(memKey, pixelMap);
       }
       return pixelMap;
     } catch (err) {
       return null;
     } finally {
-      this.pending.delete(memKey);
+      this.pending.delete(pendingKey);
+    }
+  }
+
+  private async readLocalFile(path: string): Promise<ArrayBuffer | null> {
+    let file: fileIo.File | null = null;
+    try {
+      if (!(await fileIo.access(path))) {
+        return null;
+      }
+      file = await fileIo.open(path, fileIo.OpenMode.READ_ONLY);
+      const stat = await fileIo.stat(file.fd);
+      if (stat.size <= 0) {
+        return null;
+      }
+      const buffer = new ArrayBuffer(stat.size);
+      await fileIo.read(file.fd, buffer);
+      return buffer;
+    } catch (err) {
+      return null;
+    } finally {
+      if (file !== null) {
+        try {
+          await fileIo.close(file);
+        } catch (err) {
+        }
+      }
     }
   }
 
@@ -143,38 +218,23 @@ class ImageCacheStore {
     }
   }
 
-  /** 清理内存缓存；磁盘文件由 MediaCache.clear() 删除。 */
+  /** 清理内存缓存：只丢弃引用，不手动 release PixelMap，避免界面仍持有的对象被提前释放变成空白。 */
   clearMemory(): void {
-    for (const key of Array.from(this.entries.keys())) {
-      const value = this.entries.get(key);
-      if (value !== undefined) {
-        this.release(value);
-      }
-    }
-    this.entries.clear();
+    this.entries = new Map<string, image.PixelMap>();
     this.order = [];
   }
 
   private put(url: string, pixelMap: image.PixelMap): void {
-    const old = this.entries.get(url);
-    if (old !== undefined) {
-      this.release(old);
-      this.entries.delete(url);
+    if (this.entries.has(url)) {
+      this.touch(url);
+      return;
     }
     this.entries.set(url, pixelMap);
     this.order.push(url);
     while (this.order.length > MAX_ENTRIES) {
       const evicted = this.order.shift();
-      if (evicted === undefined) {
-        break;
-      }
-      if (evicted === url) {
-        continue;
-      }
-      const value = this.entries.get(evicted);
-      if (value !== undefined) {
+      if (evicted !== undefined) {
         this.entries.delete(evicted);
-        this.release(value);
       }
     }
   }
@@ -187,12 +247,7 @@ class ImageCacheStore {
     }
   }
 
-  private release(pixelMap: image.PixelMap): void {
-    try {
-      pixelMap.release();
-    } catch (err) {
-    }
-  }
+
 }
 
 async function decode(buffer: ArrayBuffer): Promise<image.PixelMap | null> {
@@ -216,6 +271,45 @@ async function decode(buffer: ArrayBuffer): Promise<image.PixelMap | null> {
       desiredPixelFormat: image.PixelMapFormat.RGBA_8888,
     });
     return pixelMap !== undefined ? pixelMap : null;
+  } catch (err) {
+    return null;
+  } finally {
+    source.release();
+  }
+}
+
+async function decodeSample(buffer: ArrayBuffer, side: number): Promise<Uint8Array | null> {
+  const source = image.createImageSource(buffer);
+  if (source === null || source === undefined) {
+    return null;
+  }
+  try {
+    const info = await source.getImageInfo();
+    const width = info.size.width;
+    const height = info.size.height;
+    if (width <= 0 || height <= 0) {
+      return null;
+    }
+    const scale = Math.min(1, side / Math.max(width, height));
+    const sampleWidth = Math.max(1, Math.round(width * scale));
+    const sampleHeight = Math.max(1, Math.round(height * scale));
+    const pixelMap = await source.createPixelMap({
+      desiredSize: { width: sampleWidth, height: sampleHeight },
+      desiredPixelFormat: image.PixelMapFormat.RGBA_8888,
+    });
+    if (pixelMap === null || pixelMap === undefined) {
+      return null;
+    }
+    try {
+      const data = new ArrayBuffer(sampleWidth * sampleHeight * 4);
+      await pixelMap.readPixelsToBuffer(data);
+      return new Uint8Array(data);
+    } finally {
+      try {
+        pixelMap.release();
+      } catch (err) {
+      }
+    }
   } catch (err) {
     return null;
   } finally {

@@ -528,6 +528,3 @@ export function intIds(array: JArr): number[] {
   }
   return ids;
 }
-
-export type JArrAlias = JArr;
-export type JObjAlias = JObj;

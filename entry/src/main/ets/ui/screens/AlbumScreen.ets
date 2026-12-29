@@ -1,7 +1,7 @@
 import { AlbumDetail, Track } from '../../data/Models';
 import { Player } from '../../playback/PlayerEngine';
 import { SongListPage } from '../SongList';
-import { Theme, Typo, withAlpha, WHITE, BLACK, TRANSPARENT, InkPalette } from '../Theme';
+import { Theme, Typo, withAlpha, WHITE } from '../Theme';
 import {
   InkText, Kicker, Hairline, LoadingBox, ErrorBox, PlayAllControl, AppTopBar, Loading, Success, LoadError,
 } from '../Components';
@@ -112,7 +112,7 @@ export struct AlbumScreen {
             selectionMode: this.selectionMode,
             selectedIds: this.selectedIds,
             emptyTitle: '专辑还没有歌曲',
-            emptySubtitle: '在管理端上传音频后即可播放',
+            emptySubtitle: '未找到可播放歌曲',
             topPadding: AppTopBar.contentTop(),
             header: (): void => {
               this.headerItems((this.vm.state as Success<AlbumDetail>).data)
@@ -174,8 +174,8 @@ export struct AlbumScreen {
           .linearGradient({
             angle: 180,
             colors: [
-              [TRANSPARENT, 0],
-              [withAlpha(BLACK, 0.55), 0.78],
+              [withAlpha(Theme.ink.canvas, 0), 0],
+              [withAlpha(Theme.ink.canvas, Theme.ink.dark ? 0.55 : 0.82), 0.78],
               [Theme.ink.canvas, 1],
             ],
           })
@@ -185,15 +185,20 @@ export struct AlbumScreen {
               L10n.tr(detail.album.typeLabel),
               detail.album.year !== null ? String(detail.album.year) : L10n.tr('未知年份'),
             ]),
-            color: withAlpha(WHITE, 0.62),
+            color: Theme.ink.dark ? withAlpha(WHITE, 0.62) : Theme.ink.inkMuted,
           })
           Row().height(7)
-          InkText({ text: detail.album.title, style: Typo.displaySmall, color: WHITE, lines: 2 })
+          InkText({
+            text: detail.album.title,
+            style: Typo.displaySmall,
+            color: Theme.ink.dark ? WHITE : Theme.ink.ink,
+            lines: 2,
+          })
           Row().height(5)
           InkText({
             text: detail.album.artistLabel.length > 0 ? detail.album.artistLabel : '未知艺人',
             style: Typo.bodyMedium,
-            color: withAlpha(WHITE, 0.74),
+            color: Theme.ink.dark ? withAlpha(WHITE, 0.74) : Theme.ink.inkSoft,
           })
         }
         .alignItems(HorizontalAlign.Start)

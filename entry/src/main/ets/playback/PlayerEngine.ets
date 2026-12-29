@@ -1,4 +1,4 @@
-﻿import { media } from '@kit.MediaKit';
+import { media } from '@kit.MediaKit';
 import { common } from '@kit.AbilityKit';
 import { BusinessError } from '@kit.BasicServicesKit';
 import { fileIo } from '@kit.CoreFileKit';
@@ -126,7 +126,7 @@ export class PlayerEngine {
       this.player = player;
       return player;
     } catch (err) {
-      this.state.error = '播放器初始化失败：' + errText(err);
+      this.state.error = L10n.fmt('fmt_player_init_failed', [errText(err)]);
       return null;
     }
   }
@@ -178,7 +178,7 @@ export class PlayerEngine {
       }
     });
     player.on('error', (err: BusinessError) => {
-      this.state.error = '播放失败：' + errText(err);
+      this.state.error = L10n.fmt('fmt_play_failed', [errText(err)]);
       this.state.isPlaying = false;
       this.pushSessionPlaybackState();
     });
@@ -268,6 +268,7 @@ export class PlayerEngine {
         await player.seek(0);
       }
       await player.play();
+      await this.ensureTask();
       this.syncPlaybackState();
     } catch (err) {
     }
@@ -369,6 +370,74 @@ export class PlayerEngine {
     this.state.error = null;
   }
 
+  /** 切换协议/刷新应用时彻底清空播放状态，避免旧协议队列与正在播放信息残留。 */
+  resetPlayback(): void {
+    this.loadToken = this.loadToken + 1;
+    this.loading = false;
+    this.endHandled = true;
+    const player = this.player;
+    if (player !== null) {
+      try {
+        player.reset().catch((_err: Object): void => {
+        });
+      } catch (err) {
+      }
+    }
+    if (this.cachedFd >= 0) {
+      try {
+        fileIo.closeSync(this.cachedFd);
+      } catch (err) {
+      }
+      this.cachedFd = -1;
+    }
+    this.queue = [];
+    this.state.queue = [];
+    this.state.track = null;
+    this.state.currentIndex = -1;
+    this.state.isPlaying = false;
+    this.state.positionMs = 0;
+    this.state.durationMs = 0;
+    this.state.error = null;
+    this.lastTrackId = -1;
+    this.system.clearMetadata();
+    this.stopTask();
+    this.pushSessionPlaybackState();
+  }
+
+  /** 本地曲目被删除后同步队列；当前曲目被删时停止并清空播放状态。 */
+  removeTracks(ids: number[]): void {
+    if (ids.length === 0) {
+      return;
+    }
+    const removing: Set<number> = new Set<number>();
+    for (const id of ids) {
+      removing.add(id);
+    }
+    const current = this.state.track;
+    if (current !== null && removing.has(current.id)) {
+      this.resetPlayback();
+      return;
+    }
+    if (this.queue.length === 0) {
+      return;
+    }
+    const kept = this.queue.filter((track: Track): boolean => !removing.has(track.id));
+    if (kept.length === this.queue.length) {
+      return;
+    }
+    const currentId = current !== null ? current.id : -1;
+    let nextIndex = -1;
+    for (let i = 0; i < kept.length; i++) {
+      if (kept[i].id === currentId) {
+        nextIndex = i;
+        break;
+      }
+    }
+    this.queue = kept;
+    this.state.queue = kept;
+    this.state.currentIndex = nextIndex;
+  }
+
   /** 一曲结束：completed 与 endOfStream 可能都到达，用标志去重。 */
   private onTrackEnded(): void {
     if (this.endHandled || this.loading) {
@@ -395,6 +464,7 @@ export class PlayerEngine {
     }
     this.state.isPlaying = false;
     this.pushSessionPlaybackState();
+    this.stopTask();
   }
 
   private randomIndex(): number {
@@ -439,6 +509,18 @@ export class PlayerEngine {
     return run;
   }
 
+  /** 应用沙箱内的本地音频文件（本地音乐插件）：绝对路径且存在时直接走 fdSrc。 */
+  private isLocalAudioFile(path: string): boolean {
+    if (path.length === 0 || !path.startsWith('/')) {
+      return false;
+    }
+    try {
+      return fileIo.accessSync(path);
+    } catch (err) {
+      return false;
+    }
+  }
+
   private async doLoadTrack(track: Track, index: number, autoPlay: boolean, token: number): Promise<void> {
     if (token !== this.loadToken || this.state.track !== track) {
       return;
@@ -472,8 +554,10 @@ export class PlayerEngine {
         return;
       }
       this.endHandled = false;
-      if (cachedFile !== null) {
-        const file = fileIo.openSync(cachedFile, fileIo.OpenMode.READ_ONLY);
+      // 本地协议直接给出应用私有目录里的文件路径，无需下载缓存，直接用 fd 播放。
+      const localFile = cachedFile === null && this.isLocalAudioFile(audioUrl) ? audioUrl : cachedFile;
+      if (localFile !== null) {
+        const file = fileIo.openSync(localFile, fileIo.OpenMode.READ_ONLY);
         this.cachedFd = file.fd;
         const stat = fileIo.statSync(file.fd);
         player.fdSrc = { fd: file.fd, offset: 0, length: stat.size };
@@ -481,23 +565,30 @@ export class PlayerEngine {
         player.url = audioUrl;
       }
       await this.waitForState(player, 'initialized', 8000);
+      if (token !== this.loadToken || this.state.track !== track) {
+        return;
+      }
+      // 音频流信息只能在 initialized 状态设置。
+      await this.system.configureRendererInfo(player);
       await player.prepare();
       await this.waitForState(player, 'prepared', 15000);
       if (token !== this.loadToken || this.state.track !== track) {
         return;
       }
+      // prepared 状态下才允许设置音频焦点/中断模式；提前设置会触发 AVPlayer error 事件。
+      await this.system.configureInterruptMode(player);
       this.applyPlaybackRate(player, this.state.speed);
       if (autoPlay) {
         await player.play();
         await this.ensureTask();
       }
       this.syncPlaybackState();
-      if (cachedFile === null && audioUrl.length > 0) {
+      if (localFile === null && audioUrl.length > 0) {
         MediaCache.cacheAudio(audioKey, audioUrl);
       }
     } catch (err) {
       if (token === this.loadToken) {
-        this.state.error = '播放失败：' + errText(err);
+        this.state.error = L10n.fmt('fmt_play_failed', [errText(err)]);
         this.state.isPlaying = false;
         this.pushSessionPlaybackState();
       }

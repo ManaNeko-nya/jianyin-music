@@ -15,10 +15,8 @@ import { AppNav } from '../AppNav';
 import { AppUI, TopBarState } from '../AppState';
 import { SecondaryTitleBar } from '../TopBar';
 import { L10n } from '../../data/L10n';
-import {
-  ProviderKind, PROVIDER_JIANYIN, PROVIDER_SUBSONIC,
-} from '../../data/ProviderTypes';
-import { AppModalSheet } from '../AppModalSheet';
+import { ProviderRegistry } from '../../data/ProviderRegistry';
+import { providerSettingsFor, providerSettingsTitle } from '../ProviderSettings';
 import { MediaCache, CacheStats } from '../../data/MediaCache';
 import { ImageCache } from '../../data/ImageCache';
 
@@ -26,6 +24,11 @@ import { ImageCache } from '../../data/ImageCache';
 @ComponentV2
 export struct SettingsHomeScreen {
   @Local bar: TopBarState = new TopBarState();
+
+  private providerSettingsIcon(): IconName {
+    const entry = providerSettingsFor(Session.providerKind);
+    return (entry !== null ? entry.icon : 'settings') as IconName;
+  }
 
   build() {
     Stack({ alignContent: Alignment.TopStart }) {
@@ -38,9 +41,25 @@ export struct SettingsHomeScreen {
             Row().height(4)
             Hairline()
             SettingRow({
+              icon: 'swap',
+              title: '服务协议',
+              subtitle: L10n.fmt('fmt_current_selector', [ProviderRegistry.label(Session.providerKind)]),
+              onTap: (): void => AppNav.openProtocolSettings(),
+            })
+            Hairline()
+            if (providerSettingsFor(Session.providerKind) !== null) {
+              SettingRow({
+                icon: this.providerSettingsIcon(),
+                title: providerSettingsTitle(Session.providerKind),
+                subtitle: '当前服务协议的专属设置',
+                onTap: (): void => AppNav.openProviderSettings(),
+              })
+              Hairline()
+            }
+            SettingRow({
               icon: 'server',
               title: '网络设置',
-              subtitle: '服务类型、服务器地址、IP 协议与兜底 DNS',
+              subtitle: 'IP 协议与兜底 DNS',
               onTap: (): void => AppNav.openNetworkSettings(),
             })
             Hairline()
@@ -102,28 +121,13 @@ export struct SettingsHomeScreen {
   }
 }
 
-/** 网络设置：服务类型、服务器地址、IP 协议与兜底 DNS 都在这里维护。 */
+/** 网络设置：只维护设备级网络选项（IP 协议与兜底 DNS）；协议变量在「服务协议」里按协议声明维护。 */
 @ComponentV2
 export struct NetworkSettingsScreen {
   @Local bar: TopBarState = new TopBarState();
-  @Local provider: ProviderKind = Session.providerKind;
-  @Local server: string = Session.baseUrl;
   @Local ipPref: IpPreference = AppSettings.ipPreference;
   @Local dohEndpoint: string = AppSettings.dohEndpoint;
   @Local dnsServers: string = AppSettings.dnsServers.join(', ');
-
-  @Builder
-  private providerChip(label: string, kind: ProviderKind) {
-    InkText({
-      text: label,
-      style: Typo.labelLarge,
-      color: this.provider === kind ? Theme.ink.onAccent : Theme.ink.ink,
-    })
-      .padding({ left: 14, right: 14, top: 9, bottom: 9 })
-      .borderRadius(20)
-      .backgroundColor(this.provider === kind ? Theme.ink.accent : Theme.ink.fill)
-      .onClick((): void => this.chooseProvider(kind))
-  }
 
   @Builder
   private ipChip(pref: IpPreference) {
@@ -153,19 +157,6 @@ export struct NetworkSettingsScreen {
       .onClick((): void => this.chooseDnsPreset(preset))
   }
 
-  private chooseProvider(kind: ProviderKind): void {
-    if (kind === this.provider) {
-      return;
-    }
-    // 已登录（或还留着登录用户）时切服务会让当前令牌与用户信息错位，必须先退出登录。
-    if (Session.loggedIn || Session.user !== null) {
-      AppUI.toast('请先在账户页退出登录，再切换服务类型');
-      return;
-    }
-    this.provider = kind;
-    this.server = Session.baseUrlFor(kind);
-  }
-
   private presetSelected(preset: DnsPreset): boolean {
     return this.dohEndpoint.trim() === preset.endpoint &&
       splitDnsServers(this.dnsServers).join(',') === preset.servers.join(',');
@@ -177,14 +168,7 @@ export struct NetworkSettingsScreen {
   }
 
   private save(): void {
-    const normalized = Session.normalizeBase(this.server, this.provider);
-    if (normalized.length === 0) {
-      AppUI.toast('请填写服务器地址');
-      return;
-    }
     AppUI.keyboardHide();
-    Session.applyNetwork(this.provider, normalized);
-    this.server = Session.baseUrlFor(this.provider);
     AppSettings.setIpPreference(this.ipPref);
     AppSettings.setDnsConfig(this.dohEndpoint, splitDnsServers(this.dnsServers));
     this.dohEndpoint = AppSettings.dohEndpoint;
@@ -200,44 +184,6 @@ export struct NetworkSettingsScreen {
           Column({ space: 0 }) {
             Row().height(AppTopBar.contentTop())
             Row().height(12)
-            Kicker({ text: '服务类型' })
-            Row().height(10)
-            Row({ space: 8 }) {
-              this.providerChip('GuoBeng', PROVIDER_JIANYIN)
-              this.providerChip('Navidrome', PROVIDER_SUBSONIC)
-            }
-            .width('100%')
-            if (Session.loggedIn || Session.user !== null) {
-              Row().height(8)
-              InkText({
-                text: '已登录状态下不能切换服务类型，修改服务器地址后需要重新登录。',
-                style: Typo.bodySmall,
-                color: Theme.ink.inkMuted,
-              })
-            }
-
-            Row().height(26)
-            UnderlinedField({
-              value: this.server,
-              onValueChange: (v: string): void => {
-                this.server = v;
-              },
-              label: '服务器地址',
-              placeholder: this.provider === PROVIDER_SUBSONIC
-                ? 'http://your-server:4533' : 'http://your-server:8000',
-              enterKey: EnterKeyType.Done,
-              onImeAction: (): void => this.save(),
-            })
-            Row().height(6)
-            InkText({
-              text: this.provider === PROVIDER_SUBSONIC
-                ? '填 Navidrome/Subsonic 的根地址，默认端口通常是 4533，不要带 /rest'
-                : '真机填电脑的局域网 IP 和端口，例如 http://your-server:8000',
-              style: Typo.bodySmall,
-              color: Theme.ink.inkMuted,
-            })
-
-            Row().height(26)
             Kicker({ text: 'IP 协议' })
             Row().height(10)
             Row({ space: 8 }) {
@@ -294,7 +240,6 @@ export struct NetworkSettingsScreen {
             InkButton({
               text: '保存',
               onTap: (): void => this.save(),
-              isEnabled: this.server.trim().length > 0,
             })
             Row().height(26 + AppNav.floatClearance)
           }
@@ -322,7 +267,6 @@ export struct NetworkSettingsScreen {
 @ComponentV2
 export struct ThemeSettingsScreen {
   @Local bar: TopBarState = new TopBarState();
-  @Local showRestart: boolean = false;
 
   build() {
     Stack({ alignContent: Alignment.TopStart }) {
@@ -361,7 +305,7 @@ export struct ThemeSettingsScreen {
                     return;
                   }
                   AppSettings.setLanguageMode(mode);
-                  this.showRestart = true;
+                  L10n.applyMode(mode);
                 },
               })
               Hairline()
@@ -383,11 +327,6 @@ export struct ThemeSettingsScreen {
 
       SecondaryTitleBar({ title: '主题设置', bar: this.bar })
 
-      if (this.showRestart) {
-        RestartNoticeSheet({ onDismiss: (): void => {
-          this.showRestart = false;
-        } })
-      }
     }
     .width('100%')
     .height('100%')
@@ -793,37 +732,6 @@ export class CoverColorModes {
 export class LanguageModes {
   static all(): LanguageMode[] {
     return [LanguageMode.System, LanguageMode.Chinese, LanguageMode.English];
-  }
-}
-
-@ComponentV2
-export struct RestartNoticeSheet {
-  @Event onDismiss: () => void = () => {
-  };
-
-  build() {
-    AppModalSheet({
-      onDismissRequest: () => this.onDismiss(),
-      title: L10n.fmt('fmt_restart_required', []),
-    }) {
-      Column({ space: 0 }) {
-        Hairline()
-        Row().height(16)
-        InkText({
-          text: L10n.fmt('fmt_restart_body', []),
-          style: Typo.bodyMedium,
-          color: Theme.ink.inkSoft,
-        })
-        Row().height(20)
-        InkButton({
-          text: L10n.fmt('fmt_got_it', []),
-          onTap: (): void => this.onDismiss(),
-        })
-        Row().height(12)
-      }
-      .width('100%')
-      .padding({ left: 20, right: 20 })
-    }
   }
 }
 

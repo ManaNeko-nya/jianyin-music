@@ -2,6 +2,8 @@ import { http } from '@kit.NetworkKit';
 import { ApiException } from './Api';
 import { JObj, parseJson, jObj, jStr, jInt, errText } from './Json';
 import { Session } from './Session';
+import { SubsonicAuth } from './SubsonicAuth';
+import { PROVIDER_SUBSONIC } from './ProviderTypes';
 import { AppDns } from './AppDns';
 
 const API_VERSION: string = '1.16.1';
@@ -22,17 +24,18 @@ export class SubsonicClient {
   }
 
   static fromSession(): SubsonicClient {
-    if (Session.providerKind !== 'subsonic') {
+    if (Session.providerKind !== PROVIDER_SUBSONIC) {
       throw new ApiException(0, '当前不是 Navidrome/Subsonic 服务');
     }
     if (Session.guestMode) {
       return new SubsonicClient(Session.baseUrl, 'guest', '', '');
     }
-    if (Session.subsonicToken.length === 0) {
+    const credential = SubsonicAuth.read();
+    if (credential.token.length === 0) {
       throw new ApiException(0, '请先登录 Navidrome/Subsonic 服务');
     }
-    return new SubsonicClient(Session.baseUrl, Session.subsonicUsername,
-      Session.subsonicSalt, Session.subsonicToken);
+    return new SubsonicClient(Session.baseUrl, credential.username,
+      credential.salt, credential.token);
   }
 
   /** 生成带鉴权的媒体 URL，交给 Image/AVPlayer 直接使用。 */

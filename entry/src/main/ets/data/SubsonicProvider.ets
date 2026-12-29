@@ -3,14 +3,49 @@ import {
   PlaylistDetail, ProfileStats, SearchResults, Track,
 } from './Models';
 import { Session, User } from './Session';
+import { SubsonicAuth } from './SubsonicAuth';
 import { JObj, JArr, jObj, jObjAt, jStr, jInt, jBool, isNull } from './Json';
 import { ApiException } from './Api';
 import { md5Hex } from './Md5';
 import { SubsonicClient } from './SubsonicClient';
 import { MusicProvider } from './MusicProvider';
+import { MediaLink } from './MediaLink';
 import {
-  ProviderCapabilities, ProviderKind, PROVIDER_SUBSONIC,
+  BaseUrlRules, FieldSchema, ProviderCapabilities, ProviderDescriptor, ProviderKind, PROVIDER_SUBSONIC,
 } from './ProviderTypes';
+
+export const SUBSONIC_DESCRIPTOR: ProviderDescriptor = new ProviderDescriptor(
+  PROVIDER_SUBSONIC,
+  'Navidrome',
+  'Navidrome / Subsonic 兼容服务',
+  new ProviderCapabilities({
+    login: true,
+    comments: false,
+    register: false,
+    guest: true,
+    playlistReorder: false,
+    playlistWrite: true,
+    playlists: true,
+    lyrics: true,
+    account: true,
+    profileEdit: false,
+    avatarUpload: false,
+    changePassword: false,
+    search: true,
+    albums: true,
+    artists: true,
+  }),
+  [
+    new FieldSchema('server', '服务器地址', 'text', true, 'http://your-server:4533',
+      '填 Navidrome/Subsonic 的根地址，默认端口通常是 4533，不要带 /rest', '', true),
+  ],
+  [
+    new FieldSchema('account', '账号', 'text', true, '你的账号'),
+    new FieldSchema('password', '密码', 'password', true, '输入密码'),
+  ],
+  [],
+  new BaseUrlRules(0, ['/rest'], ''),
+);
 
 function mapParams(entries: string[][]): Map<string, string> {
   const m = new Map<string, string>();
@@ -77,7 +112,7 @@ function pageOf(items: Track[], page: number, pageSize: number, total: number): 
 /** Navidrome / Subsonic 协议。UI 仍用数字 ID，这里做字符串 ID 的双向映射。 */
 export class SubsonicProvider implements MusicProvider {
   readonly kind: ProviderKind = PROVIDER_SUBSONIC;
-  readonly capabilities: ProviderCapabilities = new ProviderCapabilities(false, false, false, true, true);
+  readonly capabilities: ProviderCapabilities = SUBSONIC_DESCRIPTOR.capabilities;
 
   private idToNum: Map<string, number> = new Map<string, number>();
   private numToId: Map<number, string> = new Map<number, string>();
@@ -445,6 +480,14 @@ export class SubsonicProvider implements MusicProvider {
     return new CommentsPage([], 0);
   }
 
+  async resolveImageUrl(path: string): Promise<MediaLink> {
+    return new MediaLink(Session.mediaUrl(path), 3600);
+  }
+
+  async resolveAudioUrl(trackId: number, directUrl: string): Promise<MediaLink> {
+    return new MediaLink(Session.mediaUrl(directUrl), 3600);
+  }
+
   async postComment(trackId: number, content: string): Promise<void> {
     throw new ApiException(0, '该服务不支持评论');
   }
@@ -587,8 +630,7 @@ export class SubsonicProvider implements MusicProvider {
   }
 
   async login(baseUrl: string, account: string, password: string): Promise<User | null> {
-    Session.setProviderKind(PROVIDER_SUBSONIC);
-    const normalized = Session.normalizeBase(baseUrl, PROVIDER_SUBSONIC);
+    const normalized = SUBSONIC_DESCRIPTOR.normalizeBase(baseUrl);
     if (normalized.length === 0) {
       throw new ApiException(0, '请填写服务器地址');
     }
@@ -612,13 +654,12 @@ export class SubsonicProvider implements MusicProvider {
       user = new User(username, username, username, '', 'user');
     }
     this.resetIds();
-    Session.saveSubsonicLogin(username, salt, token, user);
+    SubsonicAuth.saveLogin(username, salt, token, user);
     return user;
   }
 
   async guest(baseUrl: string): Promise<void> {
-    Session.setProviderKind(PROVIDER_SUBSONIC);
-    const normalized = Session.normalizeBase(baseUrl, PROVIDER_SUBSONIC);
+    const normalized = SUBSONIC_DESCRIPTOR.normalizeBase(baseUrl);
     if (normalized.length === 0) {
       throw new ApiException(0, '请填写服务器地址');
     }
@@ -626,7 +667,7 @@ export class SubsonicProvider implements MusicProvider {
     const client = new SubsonicClient(normalized, 'guest', '', '');
     await client.call('ping');
     this.resetIds();
-    Session.enterGuest();
+    SubsonicAuth.enterGuest();
   }
 
   async register(baseUrl: string, username: string, password: string, nickname: string): Promise<User | null> {
@@ -634,7 +675,7 @@ export class SubsonicProvider implements MusicProvider {
   }
 
   async logout(): Promise<void> {
-    Session.clear();
+    SubsonicAuth.clearSession();
     this.resetIds();
   }
 
@@ -655,7 +696,7 @@ export class SubsonicProvider implements MusicProvider {
   }
 
   async profileStats(): Promise<ProfileStats> {
-    if (!Session.loggedIn) {
+    if (!SubsonicAuth.isLoggedIn()) {
       return new ProfileStats(0, 0, 0);
     }
     const page = await this.trackPage(1, 1, '');

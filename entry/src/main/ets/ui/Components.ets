@@ -1,10 +1,8 @@
-﻿import { hilog } from '@kit.PerformanceAnalysisKit';
 import { deviceInfo } from '@kit.BasicServicesKit';
 import { uiMaterial } from '@kit.ArkUI';
-import { Session } from '../data/Session';
 import { L10n } from '../data/L10n';
 import { Track, Album } from '../data/Models';
-import { Typo, TypoStyle, Theme, InkPalette, withAlpha, inkOn, isLightColor, WHITE, BLACK, TRANSPARENT } from './Theme';
+import { Typo, TypoStyle, Theme, withAlpha, inkOn, isLightColor, WHITE, BLACK, TRANSPARENT } from './Theme';
 import { InkGlyph, IconName } from './Icons';
 import { SignedImage } from './SignedImage';
 
@@ -50,10 +48,6 @@ export function formatDuration(ms: number): string {
   const minutes = Math.floor((total % 3600) / 60);
   const seconds = total % 60;
   return formatDurationSec(hours, minutes, seconds);
-}
-
-export function formatDurationSeconds(seconds: number): string {
-  return formatDuration(Math.trunc(seconds * 1000));
 }
 
 function p2(n: number): string {
@@ -408,6 +402,7 @@ export struct TrackRow {
   @Param track: Track = emptyTrack();
   @Param index: number = -1;
   @Param isCurrent: boolean = false;
+  @Param isPlaying: boolean = false;
   @Param showCover: boolean = true;
   @Param selectionMode: boolean = false;
   @Param selected: boolean = false;
@@ -482,7 +477,7 @@ export struct TrackRow {
 
       Row().width(10).height(1)
       if (this.isCurrent) {
-        EqualizerBars({ playing: true, color: Theme.ink.accent })
+        EqualizerBars({ playing: this.isPlaying, color: Theme.ink.accent })
           .width(14)
           .height(16)
         Row().width(8).height(1)
@@ -621,6 +616,23 @@ export struct TinySpinner {
   }
 }
 
+/**
+ * Refresh 的统一自定义指示器：系统默认转圈在亮色模式下为白色、在白底上不可见，
+ * 这里显式使用当前主题强调色，深浅色都能看清；固定高度保证收起时不会被压成 0。
+ */
+@Builder
+export function ThemedRefreshBuilder(): void {
+  Row() {
+    LoadingProgress()
+      .width(26)
+      .height(26)
+      .color(Theme.ink.accent)
+  }
+  .width('100%')
+  .height(56)
+  .justifyContent(FlexAlign.Center)
+}
+
 @ComponentV2
 export struct InkButton {
   @Param text: string = '';
@@ -668,46 +680,6 @@ export struct InkButton {
       return Theme.ink.ink;
     }
     return this.isEnabled ? Theme.ink.onAccent : Theme.ink.inkMuted;
-  }
-}
-
-@ComponentV2
-export struct PlayCircleButton {
-  @Param isPlaying: boolean = false;
-  @Event onTap: () => void = () => {
-  };
-  @Param boxSize: number = 68;
-  @Param bgColor: string = '';
-  @Param tint: string = '';
-  @Local pressed: boolean = false;
-
-  build() {
-    Stack({ alignContent: Alignment.Center }) {
-      InkGlyph({
-        name: this.isPlaying ? 'pause' : 'play',
-        boxSize: Math.round(this.boxSize * 0.42),
-        color: this.tint.length > 0 ? this.tint : Theme.ink.onAccent,
-      })
-    }
-    .width(this.boxSize)
-    .height(this.boxSize)
-    .borderRadius(this.boxSize / 2)
-    .backgroundColor(this.bgColor.length > 0 ? this.bgColor : Theme.ink.ink)
-    .scale({
-      x: this.pressed ? 0.93 : 1,
-      y: this.pressed ? 0.93 : 1,
-    })
-    .animation({ duration: 120, curve: Curve.EaseOut })
-    .onTouch((event: TouchEvent) => {
-      if (event.type === TouchType.Down) {
-        this.pressed = true;
-      } else if (event.type === TouchType.Up || event.type === TouchType.Cancel) {
-        this.pressed = false;
-      }
-    })
-    .onClick((event?: ClickEvent) => {
-      this.onTap();
-    })
   }
 }
 
@@ -866,15 +838,6 @@ export struct LoginPrompt {
     .width('100%')
     .height('100%')
     .padding({ left: 24, right: 24 })
-  }
-}
-
-@ComponentV2
-export struct LoadingBars {
-  @Param color: string = '';
-
-  build() {
-    TinySpinner({ color: this.color.length > 0 ? this.color : Theme.ink.accent, boxSize: 24 })
   }
 }
 

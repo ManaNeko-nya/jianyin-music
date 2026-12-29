@@ -2,13 +2,10 @@ import { PlaylistDetail, Track } from '../../data/Models';
 import { Player } from '../../playback/PlayerEngine';
 import { MusicRepository } from '../../data/MusicRepository';
 import { SongListPage, SongListReorder } from '../SongList';
-import { Theme, Typo, withAlpha, WHITE, BLACK, TRANSPARENT, InkPalette } from '../Theme';
+import { Theme, Typo, withAlpha, WHITE } from '../Theme';
 import {
-  InkText, Kicker, Hairline,
-  LoadingBox, ErrorBox, PlayAllControl,
-  Loading, Success, LoadError, AppTopBar,
+  InkText, Kicker, Hairline, LoadingBox, ErrorBox, PlayAllControl, Loading, Success, LoadError, AppTopBar,
 } from '../Components';
-import { InkGlyph } from '../Icons';
 import { AppUI, Backs, TopBarState } from '../AppState';
 import { SecondaryTitleBar } from '../TopBar';
 import { L10n } from '../../data/L10n';
@@ -16,8 +13,7 @@ import { AppNav } from '../AppNav';
 import { SignedImage } from '../SignedImage';
 import { PlaylistViewModel } from '../ScreenViewModels';
 import {
-  SelectionActionBar, standardSelectionActions, TrackActionsController, TrackActionsHost,
-  PlaylistNameSheet, DeletePlaylistSheet, PlaylistActionsSheet,
+  SelectionActionBar, standardSelectionActions, TrackActionsController, TrackActionsHost, PlaylistNameSheet, DeletePlaylistSheet, PlaylistActionsSheet,
 } from './TrackActions';
 
 @ComponentV2
@@ -321,8 +317,8 @@ export struct PlaylistScreen {
           .linearGradient({
             angle: 180,
             colors: [
-              [TRANSPARENT, 0],
-              [withAlpha(BLACK, 0.55), 0.78],
+              [withAlpha(Theme.ink.canvas, 0), 0],
+              [withAlpha(Theme.ink.canvas, Theme.ink.dark ? 0.55 : 0.82), 0.78],
               [Theme.ink.canvas, 1],
             ],
           })
@@ -330,7 +326,7 @@ export struct PlaylistScreen {
           InkText({
             text: this.d().name,
             style: Typo.displaySmall,
-            color: WHITE,
+            color: Theme.ink.dark ? WHITE : Theme.ink.ink,
             lines: 2,
           })
         }

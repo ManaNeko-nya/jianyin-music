@@ -164,6 +164,13 @@ export class SystemSession {
     }
   }
 
+  clearMetadata(): void {
+    this.meta = null;
+    if (IS_HARMONY && this.harmony !== null) {
+      this.harmony.clearMetadata();
+    }
+  }
+
   setPlaybackState(isPlaying: boolean, positionMs: number, speed: number): void {
     this.playing = isPlaying;
     this.positionMs = positionMs;
@@ -207,6 +214,28 @@ export class SystemSession {
       speed: this.speed,
     });
     callBridge('updateMedia', json);
+  }
+
+  /** 播放器进入 initialized 后设置音频流信息。 */
+  async configureRendererInfo(player: ESObject): Promise<void> {
+    if (IS_ANDROID) {
+      return;
+    }
+    const harmony = await this.ensureHarmony();
+    if (harmony !== null) {
+      harmony.configureRendererInfo(player);
+    }
+  }
+
+  /** 播放器进入 prepared 后再配置音频焦点模式，避免非法状态下设置触发 error 事件。 */
+  async configureInterruptMode(player: ESObject): Promise<void> {
+    if (IS_ANDROID) {
+      return;
+    }
+    const harmony = await this.ensureHarmony();
+    if (harmony !== null) {
+      harmony.configureInterruptMode(player);
+    }
   }
 
   attachInterrupt(player: ESObject, onPause: () => void, onResume: () => void, onStop: () => void): void {

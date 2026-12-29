@@ -3,12 +3,13 @@ import { hilog } from '@kit.PerformanceAnalysisKit';
 import { KeyboardAvoidMode, window } from '@kit.ArkUI';
 import { display } from '@kit.ArkUI';
 import { fileIo as fs } from '@kit.CoreFileKit';
-import { i18n } from '@kit.LocalizationKit';
 import { initBridge } from '../platform/BridgeClient';
 import { Session } from '../data/Session';
 import { AppDns } from '../data/AppDns';
 import { AppSettings, LanguageMode } from '../data/AppSettings';
 import { MediaCache } from '../data/MediaCache';
+import { LocalLibrary } from '../data/LocalLibrary';
+import { LocalPlaylists } from '../data/LocalPlaylists';
 import { L10n } from '../data/L10n';
 import { Player } from '../playback/PlayerEngine';
 import { Theme } from '../ui/Theme';
@@ -49,10 +50,12 @@ export default class EntryAbility extends UIAbility {
     Session.init(this.context.getApplicationContext());
     AppSettings.init(this.context.getApplicationContext());
     MediaCache.init(this.context.getApplicationContext());
+    LocalLibrary.init(this.context.getApplicationContext());
+    LocalPlaylists.init(this.context.getApplicationContext());
     // 网关 DNS 不可用时靠公共 DNS 保底，并在切换网络后重新解析。
     AppDns.watch((): string => Session.baseUrl);
-    this.applyLanguage();
     L10n.init(this.context.resourceManager);
+    this.applyLanguage();
 
     const mainWindow = windowStage.getMainWindowSync();
     try {
@@ -99,24 +102,7 @@ export default class EntryAbility extends UIAbility {
   }
 
   private applyLanguage(): void {
-    let tag = '';
-    if (AppSettings.languageMode === LanguageMode.Chinese) {
-      tag = 'zh-Hans';
-    } else if (AppSettings.languageMode === LanguageMode.English) {
-      tag = 'en';
-    } else {
-      try {
-        const system = i18n.System.getSystemLanguage();
-        tag = system.toLowerCase().startsWith('zh') ? 'zh-Hans' : 'en';
-      } catch (err) {
-        tag = 'zh-Hans';
-      }
-    }
-    try {
-      i18n.System.setAppPreferredLanguage(tag);
-    } catch (err) {
-      hilog.error(DOMAIN, TAG, 'setAppPreferredLanguage failed');
-    }
+    L10n.applyMode(AppSettings.languageMode);
   }
 
   private computeMetrics(win: window.Window): void {
@@ -179,6 +165,9 @@ export default class EntryAbility extends UIAbility {
   onConfigurationUpdate(newConfig: Configuration): void {
     const dark = newConfig.colorMode === ConfigurationConstant.ColorMode.COLOR_MODE_DARK;
     Theme.onSystemDarkChanged(dark);
+    if (AppSettings.languageMode === LanguageMode.System) {
+      L10n.applyMode(AppSettings.languageMode);
+    }
   }
 
   onWindowStageDestroy(): void {

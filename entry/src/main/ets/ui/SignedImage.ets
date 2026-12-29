@@ -9,24 +9,27 @@ export struct SignedImage {
   /** 0 表示铺满父容器 100%×100%；大于 0 时使用固定正方形尺寸。 */
   @Param fixedSize: number = 0;
   @Param radius: number = 0;
+  /** 组件声明是否允许缓存该封面；协议若声明禁止缓存，则无论此处为何值都不落盘。 */
+  @Param cacheable: boolean = true;
   @Local pixelMap: image.PixelMap | null = null;
 
   aboutToAppear(): void {
     this.load();
   }
 
-  @Monitor('path')
-  onPathChanged(): void {
+  @Monitor('path', 'cacheable')
+  onSourceChanged(): void {
     this.load();
   }
 
   private load(): void {
     const path = this.path;
+    const cacheable = this.cacheable;
     this.pixelMap = null;
     if (path.length === 0) {
       return;
     }
-    ImageCache.loadCover(path).then((pixelMap: image.PixelMap | null): void => {
+    ImageCache.loadCover(path, cacheable).then((pixelMap: image.PixelMap | null): void => {
       if (this.path === path) {
         this.pixelMap = pixelMap;
       }

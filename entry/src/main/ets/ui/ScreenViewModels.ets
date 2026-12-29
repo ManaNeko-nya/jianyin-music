@@ -7,7 +7,6 @@ import {
 import { LyricLine, parseLrc } from '../data/Lyrics';
 import { LoadState, Loading, Success, LoadError } from './Components';
 import { errText } from '../data/Json';
-import { ProviderKind } from '../data/ProviderTypes';
 
 @ObservedV2
 export class HomeViewModel {
@@ -262,7 +261,7 @@ export class PlaylistsViewModel {
   load(keepData: boolean = false, onDone: () => void = () => {
   }): void {
     this.loadedOnce = true;
-    if (!Session.loggedIn) {
+    if (!MusicRepository.canReadPlaylists) {
       this.state = new Success<Playlist[]>([]);
       onDone();
       return;
@@ -422,9 +421,11 @@ const SEARCH_PAGE_SIZE = 30;
 export class SearchViewModel {
   @Trace state: SearchFormState = new SearchFormState();
   private debounceTimer: number = -1;
+  private searchToken: number = 0;
 
   updateQuery(query: string): void {
     this.state.query = query;
+    this.searchToken = this.searchToken + 1;
     if (this.debounceTimer >= 0) {
       clearTimeout(this.debounceTimer);
     }
@@ -435,6 +436,7 @@ export class SearchViewModel {
   }
 
   search(): void {
+    const token = ++this.searchToken;
     const query = this.state.query.trim();
     if (query.length === 0) {
       this.state.results = null;
@@ -447,10 +449,16 @@ export class SearchViewModel {
     this.state.error = '';
     this.state.hasMoreTracks = false;
     MusicRepository.search(query).then((result: SearchResults): void => {
+      if (token !== this.searchToken || this.state.query.trim() !== query) {
+        return;
+      }
       this.state.loading = false;
       this.state.results = result;
       this.state.hasMoreTracks = result.tracks.length < result.tracksTotal;
     }).catch((err: Object): void => {
+      if (token !== this.searchToken || this.state.query.trim() !== query) {
+        return;
+      }
       this.state.loading = false;
       this.state.error = errText(err, '搜索失败');
     });
@@ -466,11 +474,17 @@ export class SearchViewModel {
     if (query.length === 0 || this.state.loading || this.state.loadingMore || !this.state.hasMoreTracks) {
       return;
     }
+    const token = this.searchToken;
     const nextPage = Math.floor(results.tracks.length / SEARCH_PAGE_SIZE) + 1;
     this.state.loadingMore = true;
     MusicRepository.searchTracks(query, nextPage).then((page: PageData<Track>): void => {
+      if (token !== this.searchToken || this.state.query.trim() !== query) {
+        this.state.loadingMore = false;
+        return;
+      }
       const base = this.state.results;
       if (base === null) {
+        this.state.loadingMore = false;
         return;
       }
       const merged = base.tracks.concat(page.items);
@@ -478,7 +492,9 @@ export class SearchViewModel {
       this.state.loadingMore = false;
       this.state.hasMoreTracks = merged.length < page.total;
     }).catch((_err: Object): void => {
-      this.state.loadingMore = false;
+      if (token === this.searchToken) {
+        this.state.loadingMore = false;
+      }
     });
   }
 }
@@ -493,12 +509,11 @@ export class AuthFormState {
 export class ProfileViewModel {
   @Trace state: AuthFormState = new AuthFormState();
 
-  async login(providerKind: ProviderKind, baseUrl: string, account: string,
-    password: string): Promise<boolean> {
+  async login(baseUrl: string, account: string, password: string): Promise<boolean> {
     this.state.loading = true;
     this.state.error = '';
     try {
-      await MusicRepository.login(providerKind, baseUrl, account, password);
+      await MusicRepository.login(baseUrl, account, password);
       this.state = new AuthFormState();
       return Session.loggedIn;
     } catch (err) {
@@ -509,11 +524,11 @@ export class ProfileViewModel {
     }
   }
 
-  async guest(providerKind: ProviderKind, baseUrl: string): Promise<boolean> {
+  async guest(baseUrl: string): Promise<boolean> {
     this.state.loading = true;
     this.state.error = '';
     try {
-      await MusicRepository.guest(providerKind, baseUrl);
+      await MusicRepository.guest(baseUrl);
       this.state = new AuthFormState();
       return true;
     } catch (err) {
@@ -691,6 +706,20 @@ export class SongExtrasViewModel {
   @Trace lyrics: LyricsUiState = new LyricsUiState();
   @Trace comments: CommentsUiState = new CommentsUiState();
   private lyricCache: Map<number, LyricLine[]> = new Map();
+  private lyricPending: Set<number> = new Set();
+  /** 会话切换时自增：旧会话的异步响应不再写回缓存或界面。 */
+  private lyricEpoch: number = 0;
+  private commentToken: number = 0;
+
+  /** 登录/登出/切换服务或服务器后调用，避免跨会话复用歌词与评论。 */
+  reset(): void {
+    this.lyricEpoch = this.lyricEpoch + 1;
+    this.commentToken = this.commentToken + 1;
+    this.lyricCache = new Map<number, LyricLine[]>();
+    this.lyricPending = new Set<number>();
+    this.lyrics = new LyricsUiState();
+    this.comments = new CommentsUiState();
+  }
 
   ensureLyrics(track: Track): void {
     const cached = this.lyricCache.get(track.id);
@@ -703,27 +732,53 @@ export class SongExtrasViewModel {
       return;
     }
     const current = this.lyrics;
-    if (current.trackId === track.id && (current.loading || current.loaded)) {
+    if (current.trackId === track.id && current.loading) {
+      return;
+    }
+    if (current.trackId === track.id && current.loaded && current.error.length === 0) {
+      return;
+    }
+    if (this.lyricPending.has(track.id)) {
+      // 该曲请求仍在路上：把展示切回它的加载态，响应返回时统一更新。
+      const pending = new LyricsUiState();
+      pending.trackId = track.id;
+      pending.loading = true;
+      this.lyrics = pending;
       return;
     }
     const state = new LyricsUiState();
     state.trackId = track.id;
     state.loading = true;
     this.lyrics = state;
+    this.lyricPending.add(track.id);
+    const epoch = this.lyricEpoch;
     MusicRepository.lyrics(track.id).then((raw: string): void => {
+      if (epoch !== this.lyricEpoch) {
+        return;
+      }
       const lines = parseLrc(raw);
       this.lyricCache.set(track.id, lines);
-      const done = new LyricsUiState();
-      done.trackId = track.id;
-      done.loaded = true;
-      done.lines = lines;
-      this.lyrics = done;
+      this.lyricPending.delete(track.id);
+      // 已完成切歌时只写缓存，不覆盖当前正在展示的歌曲。
+      if (this.lyrics.trackId === track.id) {
+        const done = new LyricsUiState();
+        done.trackId = track.id;
+        done.loaded = true;
+        done.lines = lines;
+        this.lyrics = done;
+      }
     }).catch((err: Object): void => {
-      const failed = new LyricsUiState();
-      failed.trackId = track.id;
-      failed.loaded = true;
-      failed.error = errText(err, '歌词加载失败');
-      this.lyrics = failed;
+      if (epoch !== this.lyricEpoch) {
+        return;
+      }
+      this.lyricPending.delete(track.id);
+      if (this.lyrics.trackId === track.id) {
+        const failed = new LyricsUiState();
+        failed.trackId = track.id;
+        failed.loaded = true;
+        failed.error = errText(err, '歌词加载失败');
+        this.lyrics = failed;
+      }
     });
   }
 
@@ -732,6 +787,7 @@ export class SongExtrasViewModel {
     if (!refresh && current.trackId === trackId && (current.loading || current.items.length > 0)) {
       return;
     }
+    const token = ++this.commentToken;
     const page = refresh || current.trackId !== trackId ? 1 : current.page + 1;
     if (page === 1) {
       const state = new CommentsUiState();
@@ -744,6 +800,9 @@ export class SongExtrasViewModel {
       current.notice = '';
     }
     MusicRepository.comments(trackId, page).then((result: CommentsPage): void => {
+      if (token !== this.commentToken || this.comments.trackId !== trackId) {
+        return;
+      }
       const existing = page === 1 ? [] : this.comments.items;
       const state = new CommentsUiState();
       state.trackId = trackId;
@@ -752,6 +811,9 @@ export class SongExtrasViewModel {
       state.page = page;
       this.comments = state;
     }).catch((err: Object): void => {
+      if (token !== this.commentToken || this.comments.trackId !== trackId) {
+        return;
+      }
       const failed = this.comments;
       failed.loading = false;
       failed.loadingMore = false;

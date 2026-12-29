@@ -3,11 +3,9 @@ import { Player } from '../../playback/PlayerEngine';
 import { SongListPage } from '../SongList';
 import { Theme, Typo } from '../Theme';
 import {
-  InkText, Kicker, EmptyBox, ErrorBox,
-  AlbumTile, TinySpinner, AppTopBar,
+  InkText, Kicker, EmptyBox, ErrorBox, AlbumTile, AppTopBar,
 } from '../Components';
-import { InkGlyph } from '../Icons';
-import { AppUI, SearchBarState } from '../AppState';
+import { SearchBarState } from '../AppState';
 import { AppNav } from '../AppNav';
 import { L10n } from '../../data/L10n';
 import { SearchViewModel } from '../ScreenViewModels';

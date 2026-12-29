@@ -5,11 +5,23 @@
  * - activeTab 只记录当前页签，用于底部 Dock 高亮。
  */
 
-import { AppMetrics } from './AppState';
+import { AppMetrics, AppUI } from './AppState';
+import { Session } from '../data/Session';
+import { ProviderRegistry } from '../data/ProviderRegistry';
+import { ProviderKind } from '../data/ProviderTypes';
 
 export type TabId = 'home' | 'library' | 'playlists' | 'profile';
 
-export const TAB_ORDER: TabId[] = ['home', 'library', 'playlists', 'profile'];
+/** 按当前协议能力生成可用页签（协议未声明歌单能力时不出现歌单页签）。 */
+export function visibleTabOrder(kind: ProviderKind): TabId[] {
+  const tabs: TabId[] = ['home', 'library'];
+  const descriptor = ProviderRegistry.find(kind);
+  if (descriptor === null || descriptor.capabilities.playlists) {
+    tabs.push('playlists');
+  }
+  tabs.push('profile');
+  return tabs;
+}
 
 @ObservedV2
 export class AppNavStore {
@@ -41,20 +53,33 @@ export class AppNavStore {
   }
 
   tabIndex(): number {
-    return TAB_ORDER.indexOf(this.activeTab);
+    const index = this.visibleTabs().indexOf(this.activeTab);
+    return index >= 0 ? index : 0;
   }
 
   tabByIndex(index: number): TabId {
-    return index >= 0 && index < TAB_ORDER.length ? TAB_ORDER[index] : 'home';
+    const tabs = this.visibleTabs();
+    return index >= 0 && index < tabs.length ? tabs[index] : 'home';
   }
 
-  /** Dock 点击切换页签；若正深处二级页面则先回到根。 */
+  visibleTabs(): TabId[] {
+    return visibleTabOrder(Session.providerKind);
+  }
+
+  /** 切换页签（参考项目主页切换：只改 activeTab，由 animateTo 驱动页面位移与透明度）；若正处二级页面先回到根。 */
   selectTab(tab: TabId): void {
     if (this.mainStack.size() > 0) {
       this.mainStack.clear();
     }
     this.syncDetail();
-    this.activeTab = tab;
+    const tabs = this.visibleTabs();
+    const next = tabs.indexOf(tab) >= 0 ? tab : 'home';
+    if (next === this.activeTab) {
+      return;
+    }
+    AppUI.animate(240, Curve.FastOutSlowIn, (): void => {
+      this.activeTab = next;
+    });
   }
 
   selectTabByIndex(index: number): void {
@@ -116,6 +141,15 @@ export class AppNavStore {
     this.push('settings/network');
   }
 
+  openProtocolSettings(): void {
+    this.push('settings/protocol');
+  }
+
+  /** 当前协议在设置页登记的专属设置入口。 */
+  openProviderSettings(): void {
+    this.push('settings/provider');
+  }
+
   openThemeSettings(): void {
     this.push('settings/theme');
   }
@@ -144,6 +178,16 @@ export class AppNavStore {
   /** 未登录时点「去登录」跳到我的页签。 */
   openProfileTab(): void {
     this.selectTab('profile');
+  }
+
+  /** 应用内刷新（切换协议/重载）：清空二级页面栈与页签，回到首页初始状态。 */
+  resetForRefresh(): void {
+    if (this.mainStack.size() > 0) {
+      this.mainStack.clear();
+    }
+    this.activeTab = 'home';
+    this.libraryTab = 0;
+    this.hasDetail = false;
   }
 
   openLogin(): void {

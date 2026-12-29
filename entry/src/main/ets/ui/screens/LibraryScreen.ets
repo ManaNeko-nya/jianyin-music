@@ -1,11 +1,10 @@
 import { Track, Album } from '../../data/Models';
 import { Player } from '../../playback/PlayerEngine';
 import { SongListPage } from '../SongList';
+import { MusicRepository } from '../../data/MusicRepository';
 import { Theme, Typo } from '../Theme';
 import {
-  InkText, Kicker, Artwork, AlbumTile, RoundIconButton, TextAction, Hairline, PageHeader,
-  LoadingBox, ErrorBox, EmptyBox, TinySpinner, AppTopBar,
-  LoadState, Loading, Success, LoadError,
+  InkText, Kicker, AlbumTile, RoundIconButton, TextAction, Hairline, PageHeader, LoadingBox, ErrorBox, EmptyBox, TinySpinner, ThemedRefreshBuilder, Loading, Success, LoadError,
 } from '../Components';
 import { InkGlyph } from '../Icons';
 import { AppUI } from '../AppState';
@@ -23,6 +22,7 @@ export struct LibraryScreen {
   @Local selectedIds: Set<number> = new Set<number>();
   @Local actions: TrackActionsController = new TrackActionsController();
   @Local refreshing: boolean = false;
+  private refreshAt: number = 0;
 
   aboutToAppear(): void {
     this.vm.ensureLoaded();
@@ -38,11 +38,25 @@ export struct LibraryScreen {
   onLoadStateChanged(): void {
     const state = this.vm.state;
     if (state instanceof Success || state instanceof LoadError) {
-      this.refreshing = false;
+      this.finishRefresh();
     }
   }
 
+  /** 保底展示刷新指示器一段时间：本地音乐等同步返回的数据源在同一次事件循环内就完成，直接置 false 会让 Refresh 收不到状态切换。 */
+  private finishRefresh(): void {
+    const elapsed = Date.now() - this.refreshAt;
+    const wait = elapsed >= 320 ? 0 : 320 - elapsed;
+    if (wait <= 0) {
+      this.refreshing = false;
+      return;
+    }
+    setTimeout((): void => {
+      this.refreshing = false;
+    }, wait);
+  }
+
   private refresh(): void {
+    this.refreshAt = Date.now();
     this.refreshing = true;
     this.vm.load();
   }
@@ -143,11 +157,13 @@ export struct LibraryScreen {
           },
         })
       }
-      RoundIconButton({
-        icon: 'search',
-        desc: '搜索',
-        onTap: (): void => AppNav.openSearch(),
-      })
+      if (MusicRepository.capabilities.search) {
+        RoundIconButton({
+          icon: 'search',
+          desc: '搜索',
+          onTap: (): void => AppNav.openSearch(),
+        })
+      }
     }
   }
 
@@ -199,7 +215,7 @@ export struct LibraryScreen {
   @Builder
   songsPane(stateData: LibraryData) {
     if (stateData.songs.items.length === 0) {
-      EmptyBox({ title: '曲库还没有歌曲', subtitle: '等待管理员上架后会自动出现在这里' })
+      EmptyBox({ title: '曲库还没有歌曲', subtitle: '未找到歌曲' })
     } else {
       SongListPage({
         tracks: stateData.songs.items,
@@ -240,7 +256,9 @@ export struct LibraryScreen {
         },
       })
     }
-    if (this.selectionMode) {
+    // 只在曲库页签可见时渲染多选栏：切到其他页签时卸载并把全局 BottomBar.height 归零，
+    // 避免隐藏页签的多选栏把其他页面的迷你播放条顶高。
+    if (this.selectionMode && AppNav.activeTab === 'library') {
       SelectionActionBar({
         busy: this.actions.busy,
         count: this.selectedIds.size,
@@ -279,7 +297,7 @@ export struct LibraryScreen {
   @Builder
   albumsPane(stateData: LibraryData) {
     if (stateData.albums.items.length === 0) {
-      EmptyBox({ title: '曲库还没有专辑', subtitle: '管理员上架专辑后会出现在这里' })
+      EmptyBox({ title: '曲库还没有专辑', subtitle: '未找到专辑' })
     } else {
       AlbumGrid({
         albums: stateData.albums.items,
@@ -309,7 +327,7 @@ struct AlbumGrid {
 
   build() {
     if (this.pullRefresh) {
-      Refresh({ refreshing: this.refreshing }) {
+      Refresh({ refreshing: this.refreshing, builder: ThemedRefreshBuilder }) {
         this.albumList()
       }
       .onRefreshing(() => this.onRefresh())

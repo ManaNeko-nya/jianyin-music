@@ -48,7 +48,7 @@ export struct NowPlayingScreen {
   @Event onCollapseDragEnd: () => void = () => {
   };
 
-  @Local extras: SongExtrasViewModel = new SongExtrasViewModel();
+  @Param extras: SongExtrasViewModel = new SongExtrasViewModel();
   @Local trackActions: TrackActionsController = new TrackActionsController();
   @Local sheet: PlayerSheetKind | null = null;
   @Local dragMs: number = -1;
@@ -115,7 +115,9 @@ export struct NowPlayingScreen {
       this.trackId = track.id;
       this.dragMs = -1;
       this.commentDraft = '';
-      this.extras.ensureLyrics(track);
+      if (MusicRepository.capabilities.lyrics) {
+        this.extras.ensureLyrics(track);
+      }
     }
   }
 
@@ -168,21 +170,25 @@ export struct NowPlayingScreen {
               currentTranslation: this.currentLyricTranslation(),
               hasLyric: this.currentLyricLine().length > 0,
               onOpenLyrics: (): void => {
-                this.goToPage(1);
+                if (MusicRepository.capabilities.lyrics) {
+                  this.goToPage(1);
+                }
               },
               onCollapseDragStart: (): void => this.onCollapseDragStart(),
               onCollapseDrag: (f: number): void => this.onCollapseDrag(f),
               onCollapseDragEnd: (): void => this.onCollapseDragEnd(),
             })
-            LyricPage({
-              track: this.t(),
-              extras: this.extras,
-              base: this.baseColor,
-              positionMs: this.displayPosition(),
-              onSeek: (ms: number): void => {
-                Player.seekTo(ms);
-              },
-            })
+            if (MusicRepository.capabilities.lyrics) {
+              LyricPage({
+                track: this.t(),
+                extras: this.extras,
+                base: this.baseColor,
+                positionMs: this.displayPosition(),
+                onSeek: (ms: number): void => {
+                  Player.seekTo(ms);
+                },
+              })
+            }
           }
           .index(this.pageIndex)
           .indicator(false)
@@ -660,7 +666,7 @@ struct LyricPage {
         })
       } else if (this.lyricLines().length === 0 && this.extras.lyrics.loaded &&
         this.extras.lyrics.trackId === this.track.id) {
-        LyricMessage({ title: '暂无歌词', subtitle: '这首歌还没有上传 LRC 歌词', inkColor: this.ink() })
+        LyricMessage({ title: '暂无歌词', subtitle: '未找到歌词', inkColor: this.ink() })
       } else if (this.lyricLines().length === 0) {
         TinySpinner({ color: withAlpha(this.ink(), 0.6), boxSize: 20 })
       } else {
@@ -851,7 +857,7 @@ struct ControlBlock {
 
       Row().height(12)
       Row({ space: 0 }) {
-        if (MusicRepository.capabilities.comments && Session.user !== null) {
+        if (MusicRepository.canPostComments) {
           PlayerAction({
             icon: 'chat',
             label: '评论',
@@ -1042,39 +1048,90 @@ struct QueueList {
   @Param inkColor: string = '#FFFFFFFF';
   @Event onPlay: (index: number) => void = (_i: number) => {
   };
+  @Local visibleRange: number[] = [0, 0];
+  private scroller: Scroller = new Scroller();
 
   private ink(): string {
     return this.inkColor;
   }
 
+  /** List 的第 0 项是顶部间距，歌曲实际下标是 currentIndex + 1。 */
+  private currentListIndex(): number {
+    return this.state.currentIndex >= 0 ? this.state.currentIndex + 1 : -1;
+  }
+
+  private isCurrentVisible(): boolean {
+    const target = this.currentListIndex();
+    return target >= 0 && this.visibleRange[0] <= target && target <= this.visibleRange[1];
+  }
+
+  private scrollToCurrent(animated: boolean): void {
+    const target = this.currentListIndex();
+    if (target >= 0) {
+      this.scroller.scrollToIndex(target, animated, ScrollAlign.CENTER);
+    }
+  }
+
+  @Monitor('state.currentIndex')
+  onCurrentChanged(): void {
+    setTimeout((): void => {
+      this.scrollToCurrent(true);
+    }, 60);
+  }
+
   build() {
-    List({ space: 0 }) {
-      ListItem() {
-        Column().width('100%').height(4)
-      }
-      ForEach(this.state.queue, (item: Track, index?: number) => {
+    Stack({ alignContent: Alignment.BottomEnd }) {
+      List({ space: 0, scroller: this.scroller }) {
         ListItem() {
-          QueueTrackRow({
-            track: item,
-            index: index !== undefined ? index : 0,
-            isCurrent: index === this.state.currentIndex,
-            inkColor: this.ink(),
-            onTap: (): void => {
-              if (index !== undefined) {
-                this.onPlay(index);
-              }
-            },
-          })
+          Column().width('100%').height(4)
         }
-      }, (item: Track) => `q-${item.id}`)
-      ListItem() {
-        Column().width('100%').height(12)
+        ForEach(this.state.queue, (item: Track, index?: number) => {
+          ListItem() {
+            QueueTrackRow({
+              track: item,
+              index: index !== undefined ? index : 0,
+              isCurrent: index === this.state.currentIndex,
+              isPlaying: this.state.isPlaying && index === this.state.currentIndex,
+              inkColor: this.ink(),
+              onTap: (): void => {
+                if (index !== undefined) {
+                  this.onPlay(index);
+                }
+              },
+            })
+          }
+        }, (item: Track, index?: number) => `q-${index ?? 0}-${item.id}`)
+        ListItem() {
+          Column().width('100%').height(12)
+        }
+      }
+      .width('100%')
+      .height('100%')
+      .padding({ left: 12, right: 12 })
+      .scrollBar(BarState.Off)
+      .onAppear((): void => {
+        setTimeout((): void => {
+          this.scrollToCurrent(false);
+        }, 60);
+      })
+      .onScrollIndex((first: number, last: number): void => {
+        this.visibleRange = [first, last];
+      })
+
+      if (this.state.currentIndex >= 0 && !this.isCurrentVisible()) {
+        Stack({ alignContent: Alignment.Center }) {
+          InkGlyph({ name: 'myLocation', boxSize: 20, color: this.ink() })
+        }
+        .width(42)
+        .height(42)
+        .borderRadius(21)
+        .backgroundColor(withAlpha(this.ink(), 0.14))
+        .margin({ right: 16, bottom: 16 })
+        .onClick((): void => this.scrollToCurrent(true))
       }
     }
     .width('100%')
     .height('100%')
-    .padding({ left: 12, right: 12 })
-    .scrollBar(BarState.Off)
   }
 }
 
@@ -1083,6 +1140,7 @@ struct QueueTrackRow {
   @Param track: Track = new Track(0, 0, '', 0, '', '', '', '', 0, 0, false, 0);
   @Param index: number = 0;
   @Param isCurrent: boolean = false;
+  @Param isPlaying: boolean = false;
   @Param inkColor: string = '#FFFFFFFF';
   @Event onTap: () => void = () => {
   };
@@ -1128,7 +1186,7 @@ struct QueueTrackRow {
       .layoutWeight(1)
 
       if (this.isCurrent) {
-        EqualizerBars({ playing: true, color: withAlpha(this.ink(), 0.9) })
+        EqualizerBars({ playing: this.isPlaying, color: withAlpha(this.ink(), 0.9) })
           .width(14)
           .height(16)
         Row().width(8).height(1)
@@ -1261,7 +1319,7 @@ struct CommentsPane {
           .padding({ left: 24, right: 24, top: 4, bottom: 4 })
       }
 
-      if (Session.user === null) {
+      if (MusicRepository.capabilities.login && Session.user === null) {
         InkText({
           text: '登录后可以发表评论',
           style: Typo.bodySmall,
@@ -1473,6 +1531,7 @@ struct MorePane {
         iconColor: withAlpha(this.ink(), 0.7),
         chipColor: withAlpha(this.ink(), 0.08),
         textColor: this.ink(),
+        linksEnabled: MusicRepository.capabilities.artists,
         onOpenArtist: (artistId: number): void => this.onOpenArtist(artistId),
       })
 
@@ -1480,17 +1539,19 @@ struct MorePane {
         icon: 'album',
         title: '查看专辑',
         subtitle: this.track.albumTitle.length > 0 ? this.track.albumTitle : '未知专辑',
-        isEnabled: this.track.albumId > 0,
+        isEnabled: MusicRepository.capabilities.albums && this.track.albumId > 0,
         inkColor: this.ink(),
         onTap: (): void => this.onOpenAlbum(),
       })
-      MoreAction({
-        icon: 'playlistAdd',
-        title: '添加到歌单',
-        subtitle: '选择目标歌单',
-        inkColor: this.ink(),
-        onTap: (): void => this.onAddToPlaylist(),
-      })
+      if (MusicRepository.canWritePlaylists) {
+        MoreAction({
+          icon: 'playlistAdd',
+          title: '添加到歌单',
+          subtitle: '选择目标歌单',
+          inkColor: this.ink(),
+          onTap: (): void => this.onAddToPlaylist(),
+        })
+      }
       MoreAction({
         icon: 'queue',
         title: '播放列表',

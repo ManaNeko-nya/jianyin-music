@@ -8,6 +8,24 @@ import { ImageCache } from './ImageCache';
 const SAMPLE_SIDE: number = 64;
 /** 鲜艳色的色相桶数量（每桶 15°）。 */
 const HUE_BUCKETS: number = 24;
+const MAX_COLOR_CACHE: number = 64;
+const colorCache: Map<string, string> = new Map<string, string>();
+
+function colorCacheKey(path: string, mode: string): string {
+  return `${Session.providerKind}|${Session.baseUrl}|${path}|${mode}`;
+}
+
+function putColorCache(key: string, value: string): void {
+  if (colorCache.size >= MAX_COLOR_CACHE && !colorCache.has(key)) {
+    colorCache.clear();
+  }
+  colorCache.set(key, value);
+}
+
+/** 切换协议/刷新应用时清掉取色结果缓存，避免旧协议颜色残留。 */
+export function clearColorCache(): void {
+  colorCache.clear();
+}
 
 /** 下载图片并计算 64x64 平均色（跳过半透明像素），失败返回 null。 */
 export async function averageColor(url: string): Promise<string | null> {
@@ -15,16 +33,34 @@ export async function averageColor(url: string): Promise<string | null> {
   return bytes === null ? null : averageOf(bytes);
 }
 
-/** 按封面路径取平均色，优先复用封面磁盘/内存缓存，不重复请求网络。 */
+/** 按封面路径取平均色，优先复用取色结果/封面磁盘缓存，不重复请求网络。 */
 export async function averageColorByPath(path: string): Promise<string | null> {
+  const key = colorCacheKey(path, 'avg');
+  const cached = colorCache.get(key);
+  if (cached !== undefined) {
+    return cached;
+  }
   const bytes = await loadSampleByPath(path);
-  return bytes === null ? null : averageOf(bytes);
+  const color = bytes === null ? null : averageOf(bytes);
+  if (color !== null) {
+    putColorCache(key, color);
+  }
+  return color;
 }
 
-/** 按封面路径取鲜艳色，优先复用封面磁盘/内存缓存，不重复请求网络。 */
+/** 按封面路径取鲜艳色，优先复用取色结果/封面磁盘缓存，不重复请求网络。 */
 export async function vividColorByPath(path: string): Promise<string | null> {
+  const key = colorCacheKey(path, 'vivid');
+  const cached = colorCache.get(key);
+  if (cached !== undefined) {
+    return cached;
+  }
   const bytes = await loadSampleByPath(path);
-  return bytes === null ? null : vividOf(bytes);
+  const color = bytes === null ? null : vividOf(bytes);
+  if (color !== null) {
+    putColorCache(key, color);
+  }
+  return color;
 }
 
 /**
@@ -60,12 +96,33 @@ function vividOf(bytes: Uint8Array): string | null {
     if (bytes[i + 3] < 128) {
       continue;
     }
-    const hsl = rgbToHsl(bytes[i], bytes[i + 1], bytes[i + 2]);
-    const hue = hsl[0];
-    const saturation = hsl[1];
-    const lightness = hsl[2];
+    // 内联 HSL，避免每个像素创建临时数组造成大量分配和 GC 卡顿。
+    const red = bytes[i] / 255.0;
+    const green = bytes[i + 1] / 255.0;
+    const blue = bytes[i + 2] / 255.0;
+    const max = Math.max(red, Math.max(green, blue));
+    const min = Math.min(red, Math.min(green, blue));
+    const lightness = (max + min) / 2;
+    const delta = max - min;
     overallLight += lightness;
     pixelCount++;
+    let saturation = 0;
+    let hue = 0;
+    if (delta > 0) {
+      const denom = 1 - Math.abs(2 * lightness - 1);
+      saturation = denom > 0 ? delta / denom : 0;
+      if (max === red) {
+        hue = ((green - blue) / delta) % 6;
+      } else if (max === green) {
+        hue = (blue - red) / delta + 2;
+      } else {
+        hue = (red - green) / delta + 4;
+      }
+      hue = hue * 60;
+      if (hue < 0) {
+        hue += 360;
+      }
+    }
     if (saturation < 0.2 || lightness < 0.08 || lightness > 0.92) {
       continue;
     }
@@ -115,15 +172,7 @@ function vividOf(bytes: Uint8Array): string | null {
 
 async function loadSampleByPath(path: string): Promise<Uint8Array | null> {
   try {
-    const pixelMap = await ImageCache.loadCover(path);
-    if (pixelMap === null || pixelMap === undefined) {
-      return null;
-    }
-    const info = await pixelMap.getImageInfo();
-    const size = info.size.width * info.size.height * 4;
-    const data = new ArrayBuffer(size);
-    await pixelMap.readPixelsToBuffer(data);
-    return new Uint8Array(data);
+    return await ImageCache.loadSampleBytes(path, SAMPLE_SIDE);
   } catch (err) {
     return null;
   }
@@ -195,31 +244,6 @@ function averageOf(bytes: Uint8Array): string | null {
     return null;
   }
   return argbFromRgb(red / count, green / count, blue / count);
-}
-
-/** [色相 0-360, 饱和度 0-1, 亮度 0-1]。 */
-function rgbToHsl(red: number, green: number, blue: number): number[] {
-  const r = red / 255;
-  const g = green / 255;
-  const b = blue / 255;
-  const max = Math.max(r, Math.max(g, b));
-  const min = Math.min(r, Math.min(g, b));
-  const lightness = (max + min) / 2;
-  const delta = max - min;
-  if (delta === 0) {
-    return [0, 0, lightness];
-  }
-  const saturation = delta / (1 - Math.abs(2 * lightness - 1));
-  let hue = 0;
-  if (max === r) {
-    hue = ((g - b) / delta) % 6;
-  } else if (max === g) {
-    hue = (b - r) / delta + 2;
-  } else {
-    hue = (r - g) / delta + 4;
-  }
-  hue = hue * 60;
-  return [hue < 0 ? hue + 360 : hue, saturation, lightness];
 }
 
 function argbFromHsl(hue: number, saturation: number, lightness: number): string {

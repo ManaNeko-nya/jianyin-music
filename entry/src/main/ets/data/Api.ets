@@ -1,6 +1,7 @@
 import { http } from '@kit.NetworkKit';
 import { util } from '@kit.ArkTS';
 import { Session, User } from './Session';
+import { JianYinAuth } from './JianYinAuth';
 import { JObj, parseJson, jObj, jStr, Mutex, errText } from './Json';
 import { AppDns } from './AppDns';
 
@@ -86,11 +87,11 @@ export class ApiClient {
     const body = buildMultipartBody(boundary, fieldName, safeFileName(fileName, contentType),
       contentType, data);
     const url = this.buildUrl(path, params);
-    const tokenUsed = Session.accessToken;
+    const tokenUsed = JianYinAuth.accessToken();
     let response = await this.executeUpload(url, tokenUsed, body, boundary, idempotencyKey);
-    if (response.status === 401 && Session.refreshToken.length > 0) {
+    if (response.status === 401 && JianYinAuth.refreshToken().length > 0) {
       await this.refreshAccessToken(tokenUsed);
-      response = await this.executeUpload(url, Session.accessToken, body, boundary, idempotencyKey);
+      response = await this.executeUpload(url, JianYinAuth.accessToken(), body, boundary, idempotencyKey);
     }
     const parsed = this.parse(response, true);
     return (parsed instanceof Object && !(parsed instanceof Array)) ? parsed as JObj : {} as JObj;
@@ -119,7 +120,7 @@ export class ApiClient {
 
   async logout(): Promise<void> {
     try {
-      const body: Record<string, Object> = { 'refresh_token': Session.refreshToken };
+      const body: Record<string, Object> = { 'refresh_token': JianYinAuth.refreshToken() };
       await this.postObject('/auth/logout', body);
     } catch (err) {
     }
@@ -136,9 +137,9 @@ export class ApiClient {
 
   private async request(method: string, path: string, params: Map<string, string>,
     body: Record<string, Object> | null, auth: boolean, retried: boolean = false): Promise<Object | null> {
-    const tokenUsed = auth ? Session.accessToken : '';
+    const tokenUsed = auth ? JianYinAuth.accessToken() : '';
     const response = await this.execute(method, this.buildUrl(path, params), tokenUsed, body);
-    if (response.status === 401 && auth && !retried && Session.refreshToken.length > 0) {
+    if (response.status === 401 && auth && !retried && JianYinAuth.refreshToken().length > 0) {
       await this.refreshAccessToken(tokenUsed);
       return this.request(method, path, params, body, auth, true);
     }
@@ -147,10 +148,10 @@ export class ApiClient {
 
   private async refreshAccessToken(failedAccess: string): Promise<void> {
     await this.refreshMutex.lock(async (): Promise<void> => {
-      if (Session.accessToken !== failedAccess) {
+      if (JianYinAuth.accessToken() !== failedAccess) {
         return;
       }
-      const body: Record<string, Object> = { 'refresh_token': Session.refreshToken };
+      const body: Record<string, Object> = { 'refresh_token': JianYinAuth.refreshToken() };
       const response = await this.execute(
         'POST', this.buildUrl('/auth/refresh', new Map()), '', body);
       const json = parseJson(response.text);
@@ -158,12 +159,12 @@ export class ApiClient {
       const access = data !== null ? jStr(data, 'access_token', '') : '';
       const refresh = data !== null ? jStr(data, 'refresh_token', '') : '';
       if (response.status >= 400 || access.length === 0 || refresh.length === 0) {
-        Session.clear();
+        JianYinAuth.clearSession();
         throw new ApiException(401, '登录已过期，请重新登录',
           json !== null ? jStr(json, 'error', '') : '',
           json !== null ? jStr(json, 'request_id', '') : '');
       }
-      Session.saveTokens(access, refresh);
+      JianYinAuth.saveTokens(access, refresh);
     });
   }
 
@@ -183,8 +184,8 @@ export class ApiClient {
       // 只有携带令牌的请求 401 才视为会话失效；游客接口 401 不能把已登录会话清掉。
       // 已经没有任何凭证时不再 clear，避免 dataVersion 反复递增导致首页死循环。
       if (response.status === 401 && auth &&
-        (Session.accessToken.length > 0 || Session.refreshToken.length > 0 || Session.guestMode)) {
-        Session.clear();
+        (JianYinAuth.accessToken().length > 0 || JianYinAuth.refreshToken().length > 0 || Session.guestMode)) {
+        JianYinAuth.clearSession();
       }
       throw new ApiException(response.status, jStr(json, 'message', '请求失败'),
         jStr(json, 'error', ''), jStr(json, 'request_id', ''));

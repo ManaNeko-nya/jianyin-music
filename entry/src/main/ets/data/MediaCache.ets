@@ -10,6 +10,11 @@ export interface CacheStats {
   audioBytes: number;
 }
 
+/** 单首音频缓存上限：超过后仍可在线播放，但不再整首落盘。 */
+const MAX_AUDIO_FILE_BYTES: number = 120 * 1024 * 1024;
+/** 音频缓存目录总量上限：达到后停止新增缓存，避免长期占满设备存储。 */
+const MAX_AUDIO_CACHE_BYTES: number = 512 * 1024 * 1024;
+
 /** 简单稳定的字符串哈希，避免把 URL/中文路径直接当成文件名。 */
 function hashKey(input: string): string {
   let h1 = 0x811c9dc5;
@@ -127,16 +132,16 @@ class MediaCacheStore {
     return this.fileExists(path) ? path : null;
   }
 
-  readBytes(path: string): ArrayBuffer | null {
+  async readBytesAsync(path: string): Promise<ArrayBuffer | null> {
     let file: fileIo.File | null = null;
     try {
-      const stat = fileIo.statSync(path);
+      const stat = await fileIo.stat(path);
       if (stat.size <= 0) {
         return null;
       }
       const buffer = new ArrayBuffer(stat.size);
-      file = fileIo.openSync(path, fileIo.OpenMode.READ_ONLY);
-      const read = fileIo.readSync(file.fd, buffer);
+      file = await fileIo.open(path, fileIo.OpenMode.READ_ONLY);
+      const read = await fileIo.read(file.fd, buffer);
       if (read <= 0) {
         return null;
       }
@@ -146,14 +151,14 @@ class MediaCacheStore {
     } finally {
       if (file !== null) {
         try {
-          fileIo.closeSync(file);
+          await fileIo.close(file);
         } catch (err) {
         }
       }
     }
   }
 
-  private writeBytes(path: string, data: ArrayBuffer): boolean {
+  private async writeBytesAsync(path: string, data: ArrayBuffer): Promise<boolean> {
     if (data.byteLength <= 0) {
       return false;
     }
@@ -161,33 +166,33 @@ class MediaCacheStore {
     let file: fileIo.File | null = null;
     try {
       try {
-        if (fileIo.accessSync(part)) {
-          fileIo.unlinkSync(part);
+        if (await fileIo.access(part)) {
+          await fileIo.unlink(part);
         }
       } catch (err) {
       }
-      file = fileIo.openSync(part, fileIo.OpenMode.READ_WRITE | fileIo.OpenMode.CREATE | fileIo.OpenMode.TRUNC);
-      fileIo.writeSync(file.fd, data);
-      fileIo.closeSync(file);
+      file = await fileIo.open(part, fileIo.OpenMode.READ_WRITE | fileIo.OpenMode.CREATE | fileIo.OpenMode.TRUNC);
+      await fileIo.write(file.fd, data);
+      await fileIo.close(file);
       file = null;
       try {
-        if (fileIo.accessSync(path)) {
-          fileIo.unlinkSync(path);
+        if (await fileIo.access(path)) {
+          await fileIo.unlink(path);
         }
       } catch (err) {
       }
-      fileIo.renameSync(part, path);
+      await fileIo.rename(part, path);
       return true;
     } catch (err) {
       if (file !== null) {
         try {
-          fileIo.closeSync(file);
+          await fileIo.close(file);
         } catch (closeErr) {
         }
       }
       try {
-        if (fileIo.accessSync(part)) {
-          fileIo.unlinkSync(part);
+        if (await fileIo.access(part)) {
+          await fileIo.unlink(part);
         }
       } catch (cleanupErr) {
       }
@@ -195,66 +200,123 @@ class MediaCacheStore {
     }
   }
 
-  saveArtwork(key: string, data: ArrayBuffer): void {
+  async saveArtwork(key: string, data: ArrayBuffer): Promise<void> {
     if (!this.ready) {
       return;
     }
     this.ensureDir(this.dirPath('artwork'));
-    this.writeBytes(`${this.dirPath('artwork')}/${key}`, data);
+    await this.writeBytesAsync(`${this.dirPath('artwork')}/${key}`, data);
   }
 
-  saveAudio(key: string, data: ArrayBuffer): void {
-    if (!this.ready) {
-      return;
-    }
-    this.ensureDir(this.dirPath('audio'));
-    this.writeBytes(`${this.dirPath('audio')}/${key}`, data);
+  private audioDirBytes(): number {
+    return this.scanDir(this.dirPath('audio'))[1];
   }
 
-  /** 播放时后台把当前歌曲下载到磁盘，下次直接走本地文件。 */
+  /** 播放时后台流式把当前歌曲写入磁盘，避免整首音频进入内存。 */
   cacheAudio(key: string, url: string): void {
     if (!this.ready || url.length === 0 || this.audioPending.has(key) || this.audioFile(key) !== null) {
       return;
     }
+    if (this.audioDirBytes() >= MAX_AUDIO_CACHE_BYTES) {
+      return;
+    }
     const generation = this.generation;
     this.audioPending.add(key);
-    this.download(url).then((buffer: ArrayBuffer | null): void => {
-      if (buffer !== null && generation === this.generation) {
-        this.saveAudio(key, buffer);
-      }
-    }).catch((): void => {
+    this.downloadToFile(key, url, generation).catch((): void => {
     }).finally((): void => {
       this.audioPending.delete(key);
     });
   }
 
-  private async download(url: string): Promise<ArrayBuffer | null> {
-    try {
-      await AppDns.ensure(Session.baseUrl);
-      const client = http.createHttp();
-      try {
-        const options: http.HttpRequestOptions = {
-          method: http.RequestMethod.GET,
-          expectDataType: http.HttpDataType.ARRAY_BUFFER,
-          connectTimeout: 15000,
-          readTimeout: 180000,
-          usingCache: false,
-        };
-        AppDns.applyTo(options);
-        const response = await client.request(url, options);
-        if (response.responseCode < 200 || response.responseCode >= 300) {
-          return null;
-        }
-        const buffer = response.result as ArrayBuffer;
-        if (buffer === undefined || buffer === null || buffer.byteLength === 0) {
-          return null;
-        }
-        return buffer;
-      } finally {
-        client.destroy();
+  private async downloadToFile(key: string, url: string, generation: number): Promise<void> {
+    await AppDns.ensure(Session.baseUrl);
+    const dir = this.dirPath('audio');
+    this.ensureDir(dir);
+    const finalPath = `${dir}/${key}`;
+    const partPath = `${finalPath}.part`;
+    const client = http.createHttp();
+    let file: fileIo.File | null = null;
+    let writeChain: Promise<void> = Promise.resolve();
+    let received = 0;
+    let aborted = false;
+    let writeFailed = false;
+    const onData = (chunk: ArrayBuffer): void => {
+      if (aborted || chunk.byteLength <= 0) {
+        return;
       }
+      const copy = chunk.slice(0);
+      writeChain = writeChain.then(async (): Promise<void> => {
+        if (aborted || writeFailed || generation !== this.generation || file === null) {
+          return;
+        }
+        if (received + copy.byteLength > MAX_AUDIO_FILE_BYTES) {
+          aborted = true;
+          return;
+        }
+        await fileIo.write(file.fd, copy);
+        received += copy.byteLength;
+      }).catch((): void => {
+        writeFailed = true;
+      });
+    };
+    try {
+      try {
+        if (await fileIo.access(partPath)) {
+          await fileIo.unlink(partPath);
+        }
+      } catch (err) {
+      }
+      file = await fileIo.open(partPath, fileIo.OpenMode.READ_WRITE | fileIo.OpenMode.CREATE | fileIo.OpenMode.TRUNC);
+      client.on('dataReceive', onData);
+      const options: http.HttpRequestOptions = {
+        method: http.RequestMethod.GET,
+        connectTimeout: 15000,
+        readTimeout: 180000,
+        usingCache: false,
+      };
+      AppDns.applyTo(options);
+      const status = await client.requestInStream(url, options);
+      await writeChain;
+      client.off('dataReceive', onData);
+      if (file !== null) {
+        await fileIo.close(file);
+        file = null;
+      }
+      if (status < 200 || status >= 300 || received <= 0 || aborted || writeFailed || generation !== this.generation) {
+        try {
+          if (await fileIo.access(partPath)) {
+            await fileIo.unlink(partPath);
+          }
+        } catch (err) {
+        }
+        return;
+      }
+      try {
+        if (await fileIo.access(finalPath)) {
+          await fileIo.unlink(finalPath);
+        }
+      } catch (err) {
+      }
+      await fileIo.rename(partPath, finalPath);
     } catch (err) {
-      return null;
+      try {
+        client.off('dataReceive', onData);
+      } catch (offErr) {
+      }
+      if (file !== null) {
+        try {
+          await fileIo.close(file);
+        } catch (closeErr) {
+        }
+      }
+      try {
+        if (await fileIo.access(partPath)) {
+          await fileIo.unlink(partPath);
+        }
+      } catch (cleanupErr) {
+      }
+    } finally {
+      client.destroy();
     }
   }
 

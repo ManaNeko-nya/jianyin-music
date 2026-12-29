@@ -4,12 +4,13 @@ import { averageColor } from '../../data/ArtworkColor';
 import { SignedImage } from '../SignedImage';
 import { Player } from '../../playback/PlayerEngine';
 import { SongListPage } from '../SongList';
+import { MusicRepository } from '../../data/MusicRepository';
 import { Theme, Typo, withAlpha, lerpColor, luminance, WHITE, BLACK, TRANSPARENT, InkPalette, DarkInk, LightInk } from '../Theme';
 import {
   InkText, Artwork, AlbumTile, ImmersiveCircleIconButton, SectionHeading, LoadingBox, ErrorBox, AppTopBar,
 } from '../Components';
 import { TrackActionsController, TrackActionsHost } from './TrackActions';
-import { LoadState, Loading, Success, LoadError } from '../Components';
+import { Loading, Success, LoadError } from '../Components';
 import { AppNav } from '../AppNav';
 import { HomeViewModel } from '../ScreenViewModels';
 
@@ -19,6 +20,7 @@ export struct HomeScreen {
   @Param vm: HomeViewModel = new HomeViewModel();
   @Local actions: TrackActionsController = new TrackActionsController();
   @Local refreshing: boolean = false;
+  private refreshAt: number = 0;
 
   aboutToAppear(): void {
     this.vm.ensureLoaded();
@@ -28,11 +30,25 @@ export struct HomeScreen {
   onLoadStateChanged(): void {
     const state = this.vm.state;
     if (state instanceof Success || state instanceof LoadError) {
-      this.refreshing = false;
+      this.finishRefresh();
     }
   }
 
+  /** 保底展示刷新指示器一段时间：本地音乐等同步返回的数据源在同一次事件循环内就完成，直接置 false 会让 Refresh 收不到状态切换。 */
+  private finishRefresh(): void {
+    const elapsed = Date.now() - this.refreshAt;
+    const wait = elapsed >= 320 ? 0 : 320 - elapsed;
+    if (wait <= 0) {
+      this.refreshing = false;
+      return;
+    }
+    setTimeout((): void => {
+      this.refreshing = false;
+    }, wait);
+  }
+
   private refresh(): void {
+    this.refreshAt = Date.now();
     this.refreshing = true;
     this.vm.load();
   }
@@ -57,14 +73,16 @@ export struct HomeScreen {
       }
 
       Row({ space: 0 }) {
-        ImmersiveCircleIconButton({
-          icon: 'search',
-          desc: '搜索',
-          onTap: (): void => AppNav.openSearch(),
-          tint: WHITE,
-          boxSize: 48,
-          iconSize: 22,
-        })
+        if (MusicRepository.capabilities.search) {
+          ImmersiveCircleIconButton({
+            icon: 'search',
+            desc: '搜索',
+            onTap: (): void => AppNav.openSearch(),
+            tint: WHITE,
+            boxSize: 48,
+            iconSize: 22,
+          })
+        }
       }
       .padding({ right: 12, top: AppTopBar.topPad + 6 })
 
@@ -88,6 +106,8 @@ struct HomeContent {
     SongListPage({
       tracks: this.data.latest,
       currentTrackId: Player.state.track !== null ? Player.state.track.id : -1,
+      // 没有满屏 Featured 时首个内容需要让出状态栏与搜索按钮区域，避免顶到挖孔/状态栏。
+      topPadding: this.data.featured.length === 0 ? AppTopBar.contentTop() : 0,
       showEmptyState: false,
       pullRefresh: true,
       refreshing: this.refreshing,

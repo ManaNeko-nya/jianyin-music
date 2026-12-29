@@ -60,6 +60,16 @@ export class AppUI {
     }
   }
 
+  /** 显式动画统一入口：使用绑定的 UIContext，未绑定（测试等场景）时直接执行。 */
+  static animate(duration: number, curve: Curve, action: () => void): void {
+    const ctx = AppUI.uiContext;
+    if (ctx === null) {
+      action();
+      return;
+    }
+    ctx.animateTo({ duration, curve }, action);
+  }
+
   static keyboardHide(): void {
     const ctx = AppUI.uiContext;
     if (ctx === null) {

@@ -12,7 +12,6 @@ import { AppNav } from '../AppNav';
 import { AppUI, TopBarState } from '../AppState';
 import { AccountViewModel } from '../ScreenViewModels';
 import { pickImage, PickedImage } from '../../platform/ImagePicker';
-import { PROVIDER_JIANYIN } from '../../data/ProviderTypes';
 import { SettingRow } from './SettingsScreens';
 
 /** 账户资料：头像、昵称与修改密码入口；从「我的」页顶部账户卡进入。 */
@@ -118,7 +117,7 @@ export struct AccountScreen {
       .width(96)
       .height(96)
 
-      if (Session.providerKind === PROVIDER_JIANYIN) {
+      if (MusicRepository.capabilities.avatarUpload) {
         Row().height(8)
         TextAction({
           text: this.avatarBusy ? '正在上传…' : '更换头像',
@@ -148,37 +147,40 @@ export struct AccountScreen {
     .alignItems(HorizontalAlign.Center)
   }
 
-  /** 头像与昵称在这里改；密码属于账号安全，放到二级页面。 */
+  /** 编辑项由当前协议声明的能力决定；不支持编辑时只展示只读说明。 */
   @Builder
   private profileEditor() {
     Column({ space: 0 }) {
-      Row().height(26)
-      UnderlinedField({
-        value: this.nickname,
-        onValueChange: (v: string): void => {
-          this.nickname = v;
-        },
-        label: '昵称',
-        placeholder: '显示在评论和账户卡片上',
-        enterKey: EnterKeyType.Done,
-        onImeAction: (): void => this.saveNickname(),
-      })
-      Row().height(14)
-      InkButton({
-        text: '保存昵称',
-        onTap: (): void => this.saveNickname(),
-        isEnabled: this.nickname.trim().length > 0,
-        loading: this.vm.savingProfile,
-      })
-
-      Row().height(30)
-      Hairline()
-      SettingRow({
-        icon: 'lock',
-        title: '修改密码',
-        subtitle: '输入原密码后设置新密码',
-        onTap: (): void => AppNav.openPassword(),
-      })
+      if (MusicRepository.capabilities.profileEdit) {
+        Row().height(26)
+        UnderlinedField({
+          value: this.nickname,
+          onValueChange: (v: string): void => {
+            this.nickname = v;
+          },
+          label: '昵称',
+          placeholder: '显示在评论和账户卡片上',
+          enterKey: EnterKeyType.Done,
+          onImeAction: (): void => this.saveNickname(),
+        })
+        Row().height(14)
+        InkButton({
+          text: '保存昵称',
+          onTap: (): void => this.saveNickname(),
+          isEnabled: this.nickname.trim().length > 0,
+          loading: this.vm.savingProfile,
+        })
+      }
+      if (MusicRepository.capabilities.changePassword) {
+        Row().height(30)
+        Hairline()
+        SettingRow({
+          icon: 'lock',
+          title: '修改密码',
+          subtitle: '输入原密码后设置新密码',
+          onTap: (): void => AppNav.openPassword(),
+        })
+      }
     }
     .width('100%')
     .alignItems(HorizontalAlign.Start)
@@ -193,12 +195,12 @@ export struct AccountScreen {
             Row().height(8)
             this.avatarBlock()
 
-            if (Session.providerKind === PROVIDER_JIANYIN) {
+            if (MusicRepository.capabilities.profileEdit || MusicRepository.capabilities.changePassword) {
               this.profileEditor()
             } else {
               Row().height(26)
               InkText({
-                text: 'Navidrome/Subsonic 的账号资料由服务器维护，客户端只支持查看。',
+                text: '当前服务协议的账号资料由服务器维护，客户端只支持查看。',
                 style: Typo.bodyMedium,
                 color: Theme.ink.inkMuted,
               })

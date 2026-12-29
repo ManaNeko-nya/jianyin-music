@@ -1,6 +1,7 @@
 package com.uniucy.music;
 
 import android.Manifest;
+import android.content.ClipData;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.graphics.Bitmap;
@@ -19,9 +20,16 @@ import android.view.WindowInsetsController;
 import android.view.WindowMetrics;
 
 import java.io.ByteArrayOutputStream;
+import java.io.FileOutputStream;
 import java.io.File;
 import java.io.FileWriter;
 import java.io.InputStream;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.util.ArrayList;
+import java.util.List;
 
 import ohos.stage.ability.adapter.StageActivity;
 
@@ -29,14 +37,22 @@ public class MainActivity extends StageActivity {
     public static MainActivity current;
 
     private static final int REQ_PICK_IMAGE = 21;
+    private static final int REQ_PICK_AUDIO = 22;
     /** 头像超过这个边长就等比缩小，避免把原图整张塞过桥。 */
     private static final int AVATAR_MAX_SIDE = 1024;
 
     private ImagePickCallback pickCallback;
+    private AudioPickCallback audioPickCallback;
+    private String audioDestDir = "";
 
     /** 选图结果回调：空 base64 表示用户取消。 */
     public interface ImagePickCallback {
         void onResult(String base64, String name, String mime);
+    }
+
+    /** 选音频结果回调：返回已复制到应用目录的文件 JSON 数组，空数组表示取消。 */
+    public interface AudioPickCallback {
+        void onResult(String json);
     }
 
     @Override
@@ -91,9 +107,43 @@ public class MainActivity extends StageActivity {
         }
     }
 
+    /** 打开系统文件选择器多选音频；复制到 destDir 后回调本地路径 JSON。 */
+    public void pickAudio(AudioPickCallback callback, String destDir) {
+        this.audioPickCallback = callback;
+        this.audioDestDir = destDir;
+        Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+        intent.addCategory(Intent.CATEGORY_OPENABLE);
+        intent.setType("audio/*");
+        intent.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
+        try {
+            startActivityForResult(intent, REQ_PICK_AUDIO);
+        } catch (Throwable t) {
+            finishAudioPick("[]");
+        }
+    }
+
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == REQ_PICK_AUDIO) {
+            List<Uri> uris = new ArrayList<>();
+            if (resultCode == android.app.Activity.RESULT_OK && data != null) {
+                ClipData clip = data.getClipData();
+                if (clip != null) {
+                    for (int i = 0; i < clip.getItemCount(); i++) {
+                        Uri uri = clip.getItemAt(i).getUri();
+                        if (uri != null) {
+                            uris.add(uri);
+                        }
+                    }
+                } else if (data.getData() != null) {
+                    uris.add(data.getData());
+                }
+            }
+            String destDir = audioDestDir;
+            new Thread(() -> copyAudioFiles(uris, destDir)).start();
+            return;
+        }
         if (requestCode != REQ_PICK_IMAGE) {
             return;
         }
@@ -146,6 +196,75 @@ public class MainActivity extends StageActivity {
         pickCallback = null;
         if (callback != null) {
             callback.onResult(base64, name, mime);
+        }
+    }
+
+    private String audioDisplayName(Uri uri) {
+        try (android.database.Cursor cursor = getContentResolver().query(uri,
+            new String[] { android.provider.OpenableColumns.DISPLAY_NAME }, null, null, null)) {
+            if (cursor != null && cursor.moveToFirst()) {
+                int index = cursor.getColumnIndex(android.provider.OpenableColumns.DISPLAY_NAME);
+                if (index >= 0) {
+                    String name = cursor.getString(index);
+                    if (name != null && !name.isEmpty()) {
+                        return name;
+                    }
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        String fallback = uri.getLastPathSegment();
+        return fallback != null && !fallback.isEmpty() ? fallback : "audio.mp3";
+    }
+
+    /** 把选中的音频复制到应用目录，避免临时 URI 授权过期后无法播放。 */
+    private void copyAudioFiles(List<Uri> uris, String destDir) {
+        JSONArray result = new JSONArray();
+        try {
+            File dir = new File(destDir);
+            if (!dir.exists()) {
+                dir.mkdirs();
+            }
+            int index = 0;
+            for (Uri uri : uris) {
+                String name = audioDisplayName(uri);
+                String ext = "";
+                int dot = name.lastIndexOf('.');
+                if (dot > 0) {
+                    ext = name.substring(dot);
+                }
+                File target = new File(dir, "a_" + System.currentTimeMillis() + "_" + index + ext);
+                try (InputStream input = getContentResolver().openInputStream(uri);
+                     FileOutputStream output = new FileOutputStream(target)) {
+                    if (input == null) {
+                        continue;
+                    }
+                    byte[] buffer = new byte[8192];
+                    int read;
+                    while ((read = input.read(buffer)) > 0) {
+                        output.write(buffer, 0, read);
+                    }
+                } catch (Throwable ignored) {
+                    target.delete();
+                    continue;
+                }
+                JSONObject item = new JSONObject();
+                item.put("path", target.getAbsolutePath());
+                item.put("name", name);
+                result.put(item);
+                index++;
+            }
+        } catch (Throwable ignored) {
+        }
+        String json = result.toString();
+        runOnUiThread(() -> finishAudioPick(json));
+    }
+
+    private void finishAudioPick(String json) {
+        AudioPickCallback callback = audioPickCallback;
+        audioPickCallback = null;
+        if (callback != null) {
+            callback.onResult(json);
         }
     }
 

@@ -167,7 +167,7 @@ struct ArtistContent {
       if (this.detail.albums.length === 0) {
         ListItem() {
           Column() {
-            EmptyBox({ title: '还没有公开专辑', subtitle: '该艺人名下的专辑会出现在这里' })
+            EmptyBox({ title: '还没有公开专辑', subtitle: '未找到专辑' })
           }
           .width('100%')
           .height(320)
@@ -219,7 +219,7 @@ struct ArtistContent {
       topPadding: AppTopBar.contentTop() + ARTIST_HEADER_HEIGHT,
       showEmptyState: !this.tracksVm.loading && this.tracksVm.error.length === 0,
       emptyTitle: '暂无参与歌曲',
-      emptySubtitle: '该艺人参与的合作曲也会出现在这里',
+      emptySubtitle: '未找到歌曲',
       pagingEnabled: true,
       hasMore: this.tracksVm.hasMore,
       loadingMore: this.tracksVm.loadingMore,

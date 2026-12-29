@@ -1,14 +1,18 @@
 import { Session, SessionStore } from '../data/Session';
+import { MusicRepository } from '../data/MusicRepository';
 import { Track } from '../data/Models';
 import { Player, PlayerState } from '../playback/PlayerEngine';
 import { averageColorByPath, vividColorByPath } from '../data/ArtworkColor';
 import { AppSettings, AppSettingsStore, CoverColorMode } from '../data/AppSettings';
-import { Theme, playerBaseColorFor } from './Theme';
+import { LocalLibrary, LocalLibraryStore } from '../data/LocalLibrary';
+import { LocalPlaylists, LocalPlaylistsStore } from '../data/LocalPlaylists';
+import { PROVIDER_LOCAL } from '../data/LocalProvider';
+import { Theme, ThemeController, playerBaseColorFor } from './Theme';
 import { MiniPlayer, InkBottomDock, DockTab, AppTopBar } from './Components';
-import { PlayerOpen, PlayerOpenRequest, Backs, AppMetrics, BottomBar } from './AppState';
-import { AppNav } from './AppNav';
+import { PlayerOpen, PlayerOpenRequest, Backs, AppMetrics, BottomBar, AppUI } from './AppState';
+import { AppNav, TabId } from './AppNav';
 import {
-  HomeViewModel, LibraryViewModel, PlaylistsViewModel, ProfileStatsViewModel,
+  HomeViewModel, LibraryViewModel, PlaylistsViewModel, ProfileStatsViewModel, SongExtrasViewModel,
 } from './ScreenViewModels';
 import { HomeScreen } from './screens/HomeScreen';
 import { LibraryScreen } from './screens/LibraryScreen';
@@ -24,6 +28,8 @@ import { SearchScreen } from './screens/SearchScreen';
 import { AlbumScreen } from './screens/AlbumScreen';
 import { ArtistScreen } from './screens/ArtistScreen';
 import { NowPlayingScreen } from './screens/NowPlayingScreen';
+import { ProtocolSettingsScreen } from './screens/ProtocolSettingsScreen';
+import { ProviderSettingsScreen } from './screens/ProviderSettingsScreen';
 
 const DOCK_HEIGHT: number = 61;
 
@@ -36,22 +42,68 @@ export struct MusicRoot {
   @Local animatedThemeColor: string = '#FF14161B';
   @Local openReq: PlayerOpenRequest = PlayerOpen;
   @Local settings: AppSettingsStore = AppSettings;
+  @Local theme: ThemeController = Theme;
   @Local session: SessionStore = Session;
+  @Local localLibrary: LocalLibraryStore = LocalLibrary;
+  @Local localPlaylists: LocalPlaylistsStore = LocalPlaylists;
   /** 四个主页的视图模型由根组件持有：页签切换/页面重建不会触发重新请求。 */
   @Local homeVm: HomeViewModel = new HomeViewModel();
   @Local libraryVm: LibraryViewModel = new LibraryViewModel();
   @Local playlistsVm: PlaylistsViewModel = new PlaylistsViewModel();
   @Local profileStatsVm: ProfileStatsViewModel = new ProfileStatsViewModel();
+  /** 播放相关的歌词/评论状态由根组件持有：关闭再展开播放页不丢缓存、不重复请求。 */
+  @Local playerExtras: SongExtrasViewModel = new SongExtrasViewModel();
   private pendingOpen: boolean = false;
+  private artColorToken: number = 0;
+  private trackListener: (track: Track | null) => void = (track: Track | null): void => {
+    this.refreshArtColor();
+    if (track !== null && MusicRepository.capabilities.lyrics) {
+      this.playerExtras.ensureLyrics(track);
+    }
+    if (track === null && this.showPlayer) {
+      this.closePlayerAnimated();
+    }
+  };
 
   aboutToAppear(): void {
     this.refreshArtColor();
-    Player.addTrackListener((track: Track | null) => {
-      this.refreshArtColor();
-      if (track === null && this.showPlayer) {
-        this.closePlayerAnimated();
-      }
-    });
+    Player.addTrackListener(this.trackListener);
+    const current = Player.state.track;
+    if (current !== null && MusicRepository.capabilities.lyrics) {
+      this.playerExtras.ensureLyrics(current);
+    }
+  }
+
+  aboutToDisappear(): void {
+    this.artColorToken = this.artColorToken + 1;
+    Player.removeTrackListener(this.trackListener);
+  }
+
+  @Monitor('localLibrary.version')
+  onLocalLibraryChanged(): void {
+    if (Session.providerKind === PROVIDER_LOCAL) {
+      this.homeVm.load();
+      this.libraryVm.load();
+      this.playlistsVm.load(true);
+      this.profileStatsVm.reload();
+    }
+  }
+
+  /** 本地歌单增删改后同步刷新歌单页与统计，无需重启或手动下拉。 */
+  @Monitor('localPlaylists.version')
+  onLocalPlaylistsChanged(): void {
+    if (Session.providerKind === PROVIDER_LOCAL) {
+      this.playlistsVm.load(true);
+      this.profileStatsVm.reload();
+    }
+  }
+
+  @Monitor('playerState.error')
+  onPlayerError(): void {
+    const message = this.playerState.error;
+    if (message !== null && message.length > 0) {
+      AppUI.toast(message);
+    }
   }
 
   @Monitor('openReq.pending')
@@ -65,6 +117,7 @@ export struct MusicRoot {
   /** 登录/登出/切换服务器后统一重载四个主页，页面本身不再各自监听会话变化。 */
   @Monitor('session.dataVersion')
   onSessionChanged(): void {
+    this.playerExtras.reset();
     this.homeVm.load();
     this.libraryVm.load();
     // 会话变化时不保留上一个账号的歌单，避免短暂串号。
@@ -78,7 +131,14 @@ export struct MusicRoot {
     this.refreshArtColor();
   }
 
+  /** 深/浅色切换后，无封面歌曲的 fallback 底色需要跟随当前主题重新取。 */
+  @Monitor('theme.themeMode', 'theme.systemDark')
+  onThemeChanged(): void {
+    this.refreshArtColor();
+  }
+
   private refreshArtColor(): void {
+    const token = ++this.artColorToken;
     const track = Player.state.track;
     const fallback = Theme.ink.raised;
     const path = track !== null ? track.coverUrl : '';
@@ -86,19 +146,37 @@ export struct MusicRoot {
       this.applyThemeColor(fallback);
       return;
     }
-    if (AppSettings.coverColorMode === CoverColorMode.Average) {
+    const mode = AppSettings.coverColorMode;
+    const isCurrent = (): boolean => {
+      if (token !== this.artColorToken) {
+        return false;
+      }
+      const current = Player.state.track;
+      return current !== null && current.coverUrl === path && AppSettings.coverColorMode === mode;
+    };
+    if (mode === CoverColorMode.Average) {
       averageColorByPath(path).then((rgb: string | null): void => {
+        if (!isCurrent()) {
+          return;
+        }
         this.applyThemeColor(rgb !== null ? rgb : fallback);
       }).catch((err: Object): void => {
         console.error(`[media] 计算封面主色失败 ${path}: ${err}`);
-        this.applyThemeColor(fallback);
+        if (isCurrent()) {
+          this.applyThemeColor(fallback);
+        }
       });
     } else {
       vividColorByPath(path).then((rgb: string | null): void => {
+        if (!isCurrent()) {
+          return;
+        }
         this.applyThemeColor(rgb !== null ? rgb : fallback);
       }).catch((err: Object): void => {
         console.error(`[media] 计算封面主色失败 ${path}: ${err}`);
-        this.applyThemeColor(fallback);
+        if (isCurrent()) {
+          this.applyThemeColor(fallback);
+        }
       });
     }
   }
@@ -205,12 +283,17 @@ export struct MusicRoot {
   // ---- 二级页面 ----
 
   private tabs(): DockTab[] {
-    return [
+    const capabilities = MusicRepository.capabilities;
+    const list: DockTab[] = [
       new DockTab('home', '首页', 'home'),
       new DockTab('library', '曲库', 'library'),
-      new DockTab('playlists', '歌单', 'queue'),
-      new DockTab('profile', '我的', 'person'),
     ];
+    if (capabilities.playlists) {
+      list.push(new DockTab('playlists', '歌单', 'queue'));
+    }
+    list.push(new DockTab('profile', capabilities.login ? '我的' : '设置',
+      capabilities.login ? 'person' : 'settings'));
+    return list;
   }
 
   private parseId(route: string): number {
@@ -245,6 +328,10 @@ export struct MusicRoot {
           SettingsHomeScreen()
         } else if (name === 'settings/network') {
           NetworkSettingsScreen()
+        } else if (name === 'settings/protocol') {
+          ProtocolSettingsScreen()
+        } else if (name === 'settings/provider') {
+          ProviderSettingsScreen()
         } else if (name === 'settings/theme') {
           ThemeSettingsScreen()
         } else if (name === 'settings/playback') {
@@ -284,45 +371,85 @@ export struct MusicRoot {
     return this.playerState.track;
   }
 
+  // ---- 主页页签切换（与参考项目一致：只改 activeTab，页面位移/透明度由状态推导） ----
+
+  private tabOrder(tab: TabId): number {
+    const tabs = AppNav.visibleTabs();
+    const index = tabs.indexOf(tab);
+    return index >= 0 ? index : 0;
+  }
+
+  private tabOpacity(tab: TabId): number {
+    return AppNav.activeTab === tab ? 1 : 0;
+  }
+
+  private tabTranslate(tab: TabId): number {
+    if (AppNav.activeTab === tab) {
+      return 0;
+    }
+    return this.tabOrder(tab) < this.tabOrder(AppNav.activeTab) ? -12 : 12;
+  }
+
+  private tabHitTest(tab: TabId): HitTestMode {
+    return AppNav.activeTab === tab ? HitTestMode.Default : HitTestMode.None;
+  }
+
   build() {
     Stack({ alignContent: Alignment.TopStart }) {
       Navigation(AppNav.mainStack) {
         Column({ space: 0 }) {
-          Tabs({ barPosition: BarPosition.Start, index: AppNav.tabIndex() }) {
-            TabContent() {
+          Stack({ alignContent: Alignment.TopStart }) {
+            Column({ space: 0 }) {
               HomeScreen({ vm: this.homeVm })
             }
-            .tabBar('首页')
+            .width('100%')
+            .height('100%')
+            .opacity(this.tabOpacity('home'))
+            .translate({ x: this.tabTranslate('home') })
+            .zIndex(AppNav.activeTab === 'home' ? 1 : 0)
+            .hitTestBehavior(this.tabHitTest('home'))
 
-            TabContent() {
+            Column({ space: 0 }) {
               LibraryScreen({ dataVersion: Session.dataVersion, vm: this.libraryVm })
             }
-            .tabBar('曲库')
+            .width('100%')
+            .height('100%')
+            .opacity(this.tabOpacity('library'))
+            .translate({ x: this.tabTranslate('library') })
+            .zIndex(AppNav.activeTab === 'library' ? 1 : 0)
+            .hitTestBehavior(this.tabHitTest('library'))
 
-            TabContent() {
-              PlaylistsScreen({ vm: this.playlistsVm })
+            if (MusicRepository.capabilities.playlists) {
+              Column({ space: 0 }) {
+                PlaylistsScreen({ vm: this.playlistsVm })
+              }
+              .width('100%')
+              .height('100%')
+              .opacity(this.tabOpacity('playlists'))
+              .translate({ x: this.tabTranslate('playlists') })
+              .zIndex(AppNav.activeTab === 'playlists' ? 1 : 0)
+              .hitTestBehavior(this.tabHitTest('playlists'))
             }
-            .tabBar('歌单')
 
-            TabContent() {
+            Column({ space: 0 }) {
               ProfileScreen({ vm: this.profileStatsVm })
             }
-            .tabBar('我的')
+            .width('100%')
+            .height('100%')
+            .opacity(this.tabOpacity('profile'))
+            .translate({ x: this.tabTranslate('profile') })
+            .zIndex(AppNav.activeTab === 'profile' ? 1 : 0)
+            .hitTestBehavior(this.tabHitTest('profile'))
           }
-          .scrollable(false)
-          .barHeight(0)
           .layoutWeight(1)
           .width('100%')
-          .onChange((index: number) => {
-            AppNav.selectTabByIndex(index);
-          })
 
           Stack({ alignContent: Alignment.Top }) {
             InkBottomDock({
               tabs: this.tabs(),
               selectedRoute: AppNav.activeTab,
               onSelect: (tab: DockTab): void => {
-                AppNav.selectTab(tab.route as 'home' | 'library' | 'playlists' | 'profile');
+                AppNav.selectTab(tab.route as TabId);
               },
             })
           }
@@ -388,6 +515,7 @@ export struct MusicRoot {
           NowPlayingScreen({
             state: this.playerState,
             baseColor: playerBaseColorFor(this.animatedThemeColor),
+            extras: this.playerExtras,
             onClose: (): void => this.closePlayerAnimated(),
             onCollapseDragStart: (): void => {
             },
