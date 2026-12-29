@@ -16,10 +16,9 @@
   <tr>
     <td align="center"><img src="screenshots/home.jpg" width="140" alt="首页"><br><sub>首页</sub></td>
     <td align="center"><img src="screenshots/library-songs.jpg" width="140" alt="曲库 · 歌曲"><br><sub>曲库 · 歌曲</sub></td>
-    <td align="center"><img src="screenshots/library-albums.jpg" width="140" alt="曲库 · 专辑"><br><sub>曲库 · 专辑</sub></td>
     <td align="center"><img src="screenshots/playlist.jpg" width="140" alt="歌单"><br><sub>歌单</sub></td>
-    <td align="center"><img src="screenshots/album.jpg" width="140" alt="专辑"><br><sub>专辑</sub></td>
     <td align="center"><img src="screenshots/now-playing.jpg" width="140" alt="播放器"><br><sub>播放器</sub></td>
+    <td align="center"><img src="screenshots/settings.jpg" width="140" alt="设置"><br><sub>设置</sub></td>
   </tr>
 </table>
 
