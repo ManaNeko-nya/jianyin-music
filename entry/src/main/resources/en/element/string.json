@@ -1237,10 +1237,6 @@
       "value": "Next"
     },
     {
-      "name": "s_x_100",
-      "value": "Privacy policy content is not available yet"
-    },
-    {
       "name": "s_x_101",
       "value": "Audio files are copied into the app’s private directory and played directly, with no network or account required."
     },
@@ -1299,10 +1295,6 @@
     {
       "name": "s_x_22",
       "value": "Only one protocol can be active at a time. Switching reloads the app and clears pages, playback state, and caches. Protocol-specific options are maintained in that protocol’s settings entry on the settings home page."
-    },
-    {
-      "name": "s_x_23",
-      "value": "Agree and Continue"
     },
     {
       "name": "s_x_24",
@@ -1407,10 +1399,6 @@
     {
       "name": "s_x_47",
       "value": "Account profiles for this protocol are managed by the server and are read-only in the app."
-    },
-    {
-      "name": "s_x_48",
-      "value": "I have read and agree to the Privacy Policy"
     },
     {
       "name": "s_x_49",
@@ -1597,10 +1585,6 @@
       "value": "Remove all local music"
     },
     {
-      "name": "s_x_90",
-      "value": "Please read and agree to the policy below to continue."
-    },
-    {
       "name": "s_x_91",
       "value": "Profile editing"
     },
@@ -1631,10 +1615,6 @@
     {
       "name": "s_x_98",
       "value": "No changes to save"
-    },
-    {
-      "name": "s_x_99",
-      "value": "Privacy Policy"
     },
     {
       "name": "s_your_account",

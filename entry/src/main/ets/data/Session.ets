@@ -105,7 +105,7 @@ export class SessionStore {
   @Trace activeBaseUrl: string = '';
   /** 登录/登出/资料变化时自增，根页面据此重建数据视图模型。 */
   @Trace dataVersion: number = 0;
-  /** 是否已完成首次引导（含隐私协议确认）。 */
+  /** 是否已完成首次引导。 */
   @Trace onboardingDone: boolean = false;
 
   init(context: common.Context): void {

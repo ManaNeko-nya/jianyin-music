@@ -17,13 +17,10 @@ import { Backs, AppUI } from '../AppState';
 import { FormModel, SchemaForm } from '../ProviderForms';
 import { refreshApplication } from '../AppLifecycle';
 
-/** 隐私协议正文占位：等正式文本确定后替换这里即可。 */
-const PRIVACY_PLACEHOLDER: string = '隐私协议内容待补充';
-
-type OnboardingStage = 'protocol' | 'setup' | 'login' | 'privacy';
+type OnboardingStage = 'protocol' | 'setup' | 'login';
 
 /**
- * 首次启动引导：协议与变量 →（若协议声明支持登录）登录/游客 → 隐私协议 → 进入应用。
+ * 首次启动引导：协议与变量 →（若协议声明支持登录）登录/游客 → 进入应用。
  * 三个页面一次性挂载在同一个 Stack 里，各自拥有独立的整页容器与滚动视口；
  * 切页只改 stage，非当前页的位移与透明度都由 stage 推导。
  */
@@ -37,7 +34,6 @@ export struct OnboardingScreen {
   @Local registerMode: boolean = false;
   @Local loading: boolean = false;
   @Local error: string = '';
-  @Local agreed: boolean = false;
   private backHandler: () => boolean = (): boolean => false;
 
   aboutToAppear(): void {
@@ -71,10 +67,7 @@ export struct OnboardingScreen {
     if (stage === 'setup') {
       return 1;
     }
-    if (stage === 'login') {
-      return 2;
-    }
-    return 3;
+    return 2;
   }
 
   /** 与主导航换页一致：未选中页以 12vp 偏移滑出并淡出，选中页回到原位淡入。 */
@@ -139,17 +132,6 @@ export struct OnboardingScreen {
       this.registerMode = false;
       return;
     }
-    if (this.stage === 'privacy') {
-      const descriptor = this.desc();
-      if (descriptor.capabilities.login && !Session.loggedIn) {
-        this.goTo('login');
-      } else if (descriptor.configFields.length > 0) {
-        this.goTo('setup');
-      } else {
-        this.goTo('protocol');
-      }
-      return;
-    }
     if (this.stage === 'login') {
       this.goTo(this.desc().configFields.length > 0 ? 'setup' : 'protocol');
       return;
@@ -180,13 +162,15 @@ export struct OnboardingScreen {
     if (lastAccount.length > 0) {
       login.set('account', lastAccount);
     }
-    const nextStage: OnboardingStage = descriptor.capabilities.login && !Session.loggedIn
-      ? 'login' : 'privacy';
     this.error = '';
     this.loginModel = login;
     this.registerModel = new FormModel(descriptor.registerFields);
     this.registerMode = false;
-    this.goTo(nextStage);
+    if (descriptor.capabilities.login && !Session.loggedIn) {
+      this.goTo('login');
+    } else {
+      this.finish();
+    }
   }
 
   private nextFromProtocol(): void {
@@ -248,7 +232,7 @@ export struct OnboardingScreen {
       ).then((): void => {
         this.loading = false;
         if (Session.loggedIn) {
-          this.goTo('privacy');
+          this.finish();
         }
       }).catch((err: Object): void => {
         this.loading = false;
@@ -263,7 +247,7 @@ export struct OnboardingScreen {
     ).then((): void => {
       this.loading = false;
       if (Session.loggedIn) {
-        this.goTo('privacy');
+        this.finish();
       }
     }).catch((err: Object): void => {
       this.loading = false;
@@ -283,7 +267,7 @@ export struct OnboardingScreen {
     this.error = '';
     MusicRepository.guest(Session.baseUrl).then((): void => {
       this.loading = false;
-      this.goTo('privacy');
+      this.finish();
     }).catch((err: Object): void => {
       this.loading = false;
       this.error = errText(err, '游客模式连接失败');
@@ -291,7 +275,7 @@ export struct OnboardingScreen {
   }
 
   private finish(): void {
-    if (!this.agreed || this.loading) {
+    if (this.loading) {
       return;
     }
     Session.completeOnboarding();
@@ -493,81 +477,6 @@ export struct OnboardingScreen {
     .scrollBar(BarState.Off)
   }
 
-  @Builder
-  private privacyPage() {
-    Scroll() {
-      Column({ space: 0 }) {
-        InkText({ text: '隐私协议', style: Typo.displaySmall, color: Theme.ink.ink })
-        Row().height(8)
-        InkText({
-          text: '请阅读并同意以下协议后进入应用。',
-          style: Typo.bodyMedium,
-          color: Theme.ink.inkMuted,
-        })
-        Row().height(20)
-        Scroll() {
-          Column({ space: 0 }) {
-            InkText({
-              text: PRIVACY_PLACEHOLDER,
-              style: Typo.bodyMedium,
-              color: Theme.ink.inkSoft,
-            })
-              .width('100%')
-          }
-          .width('100%')
-          .padding(16)
-          .alignItems(HorizontalAlign.Start)
-        }
-        .width('100%')
-        .constraintSize({ maxHeight: 240 })
-        .borderRadius(16)
-        .backgroundColor(Theme.ink.raised)
-        .scrollBar(BarState.Off)
-
-        Row().height(20)
-        Row({ space: 0 }) {
-          Stack({ alignContent: Alignment.Center }) {
-            if (this.agreed) {
-              InkGlyph({ name: 'check', boxSize: 15, color: Theme.ink.onAccent })
-            }
-          }
-          .width(24)
-          .height(24)
-          .borderRadius(12)
-          .backgroundColor(this.agreed ? Theme.ink.accent : Theme.ink.fill)
-
-          Row().width(12).height(1)
-          InkText({
-            text: '我已阅读并同意《隐私协议》',
-            style: Typo.bodyMedium,
-            color: Theme.ink.ink,
-          })
-        }
-        .width('100%')
-        .alignItems(VerticalAlign.Center)
-        .padding({ top: 8, bottom: 8 })
-        .onClick((): void => {
-          this.agreed = !this.agreed;
-        })
-
-        Row().height(18)
-        InkButton({
-          text: '同意并进入',
-          onTap: (): void => this.finish(),
-          isEnabled: this.agreed,
-        })
-        Row().height(36)
-      }
-      .width('100%')
-      .padding({ left: 22, right: 22 })
-      .alignItems(HorizontalAlign.Start)
-    }
-    .width('100%')
-    .height('100%')
-    .align(Alignment.Top)
-    .scrollBar(BarState.Off)
-  }
-
   build() {
     Stack({ alignContent: Alignment.TopStart }) {
       Column({ space: 0 }) {
@@ -612,16 +521,6 @@ export struct OnboardingScreen {
           .translate({ x: this.stepTranslate('login') })
           .zIndex(this.stage === 'login' ? 1 : 0)
           .hitTestBehavior(this.stepHitTest('login'))
-
-          Column({ space: 0 }) {
-            this.privacyPage()
-          }
-          .width('100%')
-          .height('100%')
-          .opacity(this.stepOpacity('privacy'))
-          .translate({ x: this.stepTranslate('privacy') })
-          .zIndex(this.stage === 'privacy' ? 1 : 0)
-          .hitTestBehavior(this.stepHitTest('privacy'))
         }
         .width('100%')
         .layoutWeight(1)
